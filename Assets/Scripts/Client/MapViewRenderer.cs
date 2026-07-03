@@ -1,0 +1,166 @@
+#nullable enable annotations
+
+using System.Collections.Generic;
+using UnityEngine;
+using KSPClone.SimCore;
+using KSPClone.Navigation;
+
+namespace KSPClone.Client
+{
+    /// <summary>
+    /// Map view: draws every body's orbit, the bodies themselves, the active
+    /// vessel's predicted trajectory (patched conics, colour per SOI segment)
+    /// and its manoeuvre-node preview. World metres are far beyond float, so
+    /// the map lives in its own scaled space: 1 Unity unit = <see cref="MetersPerUnit"/>,
+    /// centred on <see cref="focusBody"/> — pan/zoom only rescales, camera never
+    /// leaves the origin neighbourhood (float-safe by construction).
+    ///
+    /// Pure presentation: all math comes from KSPClone.Navigation. Redraws are
+    /// event/interval driven, not per-frame — orbits barely move at map scale.
+    /// </summary>
+    public sealed class MapViewRenderer : MonoBehaviour
+    {
+        [SerializeField] private double metersPerUnit = 1e8;
+        [SerializeField] private float lineWidth = 0.02f;
+        [SerializeField] private float redrawIntervalSeconds = 1.0f;
+
+        private static readonly Color OrbitColor = new(0.45f, 0.55f, 0.70f, 0.8f);
+        private static readonly Color[] SegmentColors =
+        {
+            new(0.35f, 0.85f, 0.45f), // current conic: green
+            new(0.95f, 0.75f, 0.25f), // after 1st transition: amber
+            new(0.90f, 0.40f, 0.30f), // after 2nd: red
+            new(0.70f, 0.45f, 0.90f), // after 3rd: violet
+        };
+
+        private BodyRegistry? _registry;
+        private CelestialBodyId _focusBody = CelestialBodyId.Root;
+        private Orbit? _vesselOrbit;
+        private ManeuverNode? _plannedNode;
+        private System.Func<double>? _gameTimeNow;
+
+        private readonly List<GameObject> _rig = new();
+        private float _sinceRedraw;
+
+        public void Bind(BodyRegistry registry, System.Func<double> gameTimeNow)
+        { _registry = registry; _gameTimeNow = gameTimeNow; Redraw(); }
+
+        public void SetFocus(CelestialBodyId body) { _focusBody = body; Redraw(); }
+        public void SetVesselOrbit(Orbit? orbit) { _vesselOrbit = orbit; Redraw(); }
+        public void SetManeuverNode(ManeuverNode? node) { _plannedNode = node; Redraw(); }
+
+        private void Update()
+        {
+            _sinceRedraw += Time.deltaTime;
+            if (_sinceRedraw >= redrawIntervalSeconds) Redraw();
+        }
+
+        private void Redraw()
+        {
+            _sinceRedraw = 0f;
+            if (_registry is null || _gameTimeNow is null) return;
+            Clear();
+            double now = _gameTimeNow();
+            var focusPos = _registry.WorldPositionOf(_focusBody, now);
+
+            foreach (var body in _registry.Bodies.Values)
+            {
+                // Body dot (min size so moons stay visible at planet zoom).
+                var dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                dot.name = $"Map_{body.Id}";
+                dot.transform.SetParent(transform, false);
+                dot.transform.localPosition = ToMap(_registry.WorldPositionOf(body.Id, now), focusPos);
+                dot.transform.localScale = Vector3.one * Mathf.Max(0.06f, (float)(body.SoiRadius * 0.02 / metersPerUnit));
+                _rig.Add(dot);
+
+                // Orbit line in the parent's frame, offset by the parent's world position.
+                if (body.OrbitAroundParent is not Orbit orbit || orbit.Eccentricity >= 1.0) continue;
+                var parentPos = _registry.WorldPositionOf(orbit.ParentBody, now);
+                DrawPolyline(OrbitSampler.SampleClosed(orbit, _registry), parentPos, focusPos, OrbitColor, $"Orbit_{body.Id}");
+            }
+
+            if (_vesselOrbit is Orbit vo)
+                DrawPrediction(vo, now, focusPos, "Vessel");
+
+            if (_plannedNode is ManeuverNode node && _vesselOrbit is Orbit current)
+            {
+                var post = node.Apply(current, _registry);
+                DrawPrediction(post, node.GameTime, focusPos, "Node", dashed: true);
+                var (nodePos, _) = KeplerPropagator.StateAt(current, node.GameTime, _registry);
+                var parentPos = _registry.WorldPositionOf(current.ParentBody, now);
+                var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                marker.name = "Map_ManeuverNode";
+                marker.transform.SetParent(transform, false);
+                marker.transform.localPosition = ToMap(nodePos + parentPos, focusPos);
+                marker.transform.localScale = Vector3.one * 0.08f;
+                marker.GetComponent<Renderer>().material.color = Color.cyan;
+                _rig.Add(marker);
+            }
+        }
+
+        private void DrawPrediction(Orbit start, double from, Vector3d focusPos, string tag, bool dashed = false)
+        {
+            var segments = TrajectoryPredictor.Predict(start, _registry!, from, horizonSeconds: 14 * 21600.0);
+            for (int i = 0; i < segments.Count; i++)
+            {
+                var seg = segments[i];
+                var parentPos = _registry!.WorldPositionOf(seg.Orbit.ParentBody, _gameTimeNow!());
+                var pts = SampleSegment(seg);
+                var color = SegmentColors[Mathf.Min(i, SegmentColors.Length - 1)];
+                if (dashed) color.a = 0.5f;
+                DrawPolyline(pts, parentPos, focusPos, color, $"Pred_{tag}_{i}");
+
+                if (seg.End == SegmentEnd.SoiEntry && seg.EnteredBody is CelestialBodyId entered)
+                {
+                    var (p, _) = KeplerPropagator.StateAt(seg.Orbit, seg.EndTime, _registry);
+                    var m = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    m.name = $"Map_Encounter_{entered}";
+                    m.transform.SetParent(transform, false);
+                    m.transform.localPosition = ToMap(p + parentPos, focusPos);
+                    m.transform.localScale = Vector3.one * 0.07f;
+                    m.GetComponent<Renderer>().material.color = SegmentColors[Mathf.Min(i + 1, SegmentColors.Length - 1)];
+                    _rig.Add(m);
+                }
+            }
+        }
+
+        private Vector3d[] SampleSegment(ConicSegment seg, int samples = 64)
+        {
+            var pts = new Vector3d[samples + 1];
+            for (int i = 0; i <= samples; i++)
+            {
+                double t = seg.StartTime + (seg.EndTime - seg.StartTime) * i / samples;
+                var (p, _) = KeplerPropagator.StateAt(seg.Orbit, t, _registry!);
+                pts[i] = p;
+            }
+            return pts;
+        }
+
+        private void DrawPolyline(Vector3d[] pts, Vector3d parentWorld, Vector3d focusPos, Color color, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.widthMultiplier = lineWidth;
+            lr.material = new Material(Shader.Find("Sprites/Default"));
+            lr.startColor = lr.endColor = color;
+            lr.positionCount = pts.Length;
+            for (int i = 0; i < pts.Length; i++)
+                lr.SetPosition(i, ToMap(pts[i] + parentWorld, focusPos));
+            _rig.Add(go);
+        }
+
+        private Vector3 ToMap(Vector3d world, Vector3d focus)
+        {
+            var rel = (world - focus) * (1.0 / metersPerUnit);
+            return new Vector3((float)rel.X, (float)rel.Y, (float)rel.Z);
+        }
+
+        private void Clear()
+        {
+            foreach (var go in _rig) Destroy(go);
+            _rig.Clear();
+        }
+    }
+}
