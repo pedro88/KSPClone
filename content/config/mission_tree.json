@@ -1,0 +1,666 @@
+{
+ "meta": {
+  "version": "1.0",
+  "structure": "7 arcs, missions optionnelles sauf jalons. Les récompenses 'funds' supposent le mode carrière; en sandbox seuls science/lore/alliage comptent.",
+  "generation_dynamique": "cet arbre est le squelette SCRIPTÉ. Les contrats dynamiques (sauvetages SPEC-MULTI-03, tourisme, satellites commerciaux) se greffent entre les nœuds.",
+  "correction": "répartition des fragments de lore réconciliée à 12 total (star_system.json v1.0 en distribuait 15: à patcher, champ reward.lore_fragment des artefacts)",
+  "capability_note": "les jalons (grants_milestone) marquent la progression du PROGRAMME; les capacités réelles viennent du tech tree — une mission-jalon échouée se rejoue"
+ },
+ "arcs": [
+  "premiers_pas",
+  "meline",
+  "infrastructure",
+  "ocre",
+  "ceinture",
+  "goliath",
+  "confins"
+ ],
+ "missions": [
+  {
+   "id": "premier_vol",
+   "arc": "premiers_pas",
+   "tier": 0,
+   "name": "Premier vol",
+   "prereqs": [],
+   "requires_capability": "launch",
+   "objectives": [
+    "Décoller",
+    "Dépasser 5 000 m",
+    "Récupérer l'équipage vivant"
+   ],
+   "rewards": {
+    "science": 20,
+    "funds": 8000
+   },
+   "coop_variant": "Checklist de lancement complète (SPEC-COOP-02) = +10 science",
+   "grants_milestone": "launch",
+   "artifact": null
+  },
+  {
+   "id": "frontiere_espace",
+   "arc": "premiers_pas",
+   "tier": 0,
+   "name": "La frontière",
+   "prereqs": [
+    "premier_vol"
+   ],
+   "requires_capability": "launch",
+   "objectives": [
+    "Dépasser 70 km (l'espace!)",
+    "Récupérer la capsule"
+   ],
+   "rewards": {
+    "science": 35,
+    "funds": 12000
+   },
+   "coop_variant": null,
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "premiere_orbite",
+   "arc": "premiers_pas",
+   "tier": 1,
+   "name": "Orbite!",
+   "prereqs": [
+    "frontiere_espace"
+   ],
+   "requires_capability": "orbit",
+   "objectives": [
+    "Orbite stable (Pe > 70 km)",
+    "Rentrée et récupération"
+   ],
+   "rewards": {
+    "science": 60,
+    "funds": 25000,
+    "roster": "+1 kerbonaute (recrue)"
+   },
+   "coop_variant": "Un joueur pilote, l'autre au poste Navigation qui annonce l'apoapsis (SPEC-COOP-01)",
+   "grants_milestone": "orbit",
+   "artifact": null
+  },
+  {
+   "id": "premiere_eva",
+   "arc": "premiers_pas",
+   "tier": 1,
+   "name": "Un petit pas dans le vide",
+   "prereqs": [
+    "premiere_orbite"
+   ],
+   "requires_capability": "orbit",
+   "objectives": [
+    "EVA orbitale de 5 min",
+    "Regagner la capsule"
+   ],
+   "rewards": {
+    "science": 45,
+    "funds": 10000
+   },
+   "coop_variant": "L'EVA se fait pendant que l'autre joueur maintient l'attitude — le vaisseau qui tourne, c'est la noyade du kerbonaute",
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "survol_meline",
+   "arc": "meline",
+   "tier": 2,
+   "name": "Au clair de Méline",
+   "prereqs": [
+    "premiere_orbite"
+   ],
+   "requires_capability": "orbit",
+   "objectives": [
+    "Survol de Méline (entrer dans sa SOI)",
+    "Photographier la face cachée",
+    "Retour"
+   ],
+   "rewards": {
+    "science": 90,
+    "funds": 30000
+   },
+   "coop_variant": null,
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "orbite_meline",
+   "arc": "meline",
+   "tier": 2,
+   "name": "Capture lunaire",
+   "prereqs": [
+    "survol_meline"
+   ],
+   "requires_capability": "orbit",
+   "objectives": [
+    "Orbite de Méline",
+    "Transmettre 3 expériences depuis 3 biomes orbitaux"
+   ],
+   "rewards": {
+    "science": 110,
+    "funds": 35000
+   },
+   "coop_variant": null,
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "alunissage",
+   "arc": "meline",
+   "tier": 3,
+   "name": "Alunissage",
+   "prereqs": [
+    "orbite_meline"
+   ],
+   "requires_capability": "moon_landing",
+   "objectives": [
+    "Se poser sur Méline",
+    "Planter le drapeau",
+    "Ramener l'équipage"
+   ],
+   "rewards": {
+    "science": 200,
+    "funds": 80000,
+    "roster": "+1 kerbonaute"
+   },
+   "coop_variant": "Un pilote au manche, un ingénieur qui annonce carburant/altitude radar — le duo Apollo",
+   "grants_milestone": "moon_landing",
+   "artifact": null
+  },
+  {
+   "id": "monolithe",
+   "arc": "meline",
+   "tier": 3,
+   "name": "L'anomalie",
+   "prereqs": [
+    "alunissage"
+   ],
+   "requires_capability": "moon_landing",
+   "objectives": [
+    "Scanner l'anomalie magnétique près du site (scan orbital OU rover de surface)",
+    "Approcher le Premier Monolithe à pied",
+    "Le toucher. Il ne se passe rien. Probablement."
+   ],
+   "rewards": {
+    "science": 150,
+    "lore_fragments": 1,
+    "alliage_precurseur": 1
+   },
+   "coop_variant": null,
+   "grants_milestone": null,
+   "artifact": "monolithe_meline"
+  },
+  {
+   "id": "regolite_run",
+   "arc": "meline",
+   "tier": 3,
+   "name": "Convoyeur de cailloux",
+   "prereqs": [
+    "alunissage"
+   ],
+   "requires_capability": "moon_landing",
+   "objectives": [
+    "Forer 50 kg de régolite sur Méline",
+    "La RAMENER sur Verdane (récupération au sol)"
+   ],
+   "rewards": {
+    "science": 40,
+    "funds": 45000,
+    "note": "la régolite créditée débloque les nœuds T4 du tech tree"
+   },
+   "coop_variant": "Version 2 vaisseaux: un foreur au sol, un cargo orbital — premier rendez-vous utile",
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "croc_incline",
+   "arc": "meline",
+   "tier": 4,
+   "name": "Le plan de Croc",
+   "prereqs": [
+    "alunissage"
+   ],
+   "requires_capability": "moon_landing",
+   "objectives": [
+    "Atterrir sur Croc (i=5.8°: changement de plan requis)",
+    "Sauter à plus de 20 m de haut en EVA (g=0.45)"
+   ],
+   "rewards": {
+    "science": 160,
+    "funds": 40000
+   },
+   "coop_variant": null,
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "premier_docking",
+   "arc": "infrastructure",
+   "tier": 4,
+   "name": "Poignée de main orbitale",
+   "prereqs": [
+    "premiere_eva",
+    "regolite_run"
+   ],
+   "requires_capability": "orbit",
+   "objectives": [
+    "Amarrer deux vaisseaux en orbite de Verdane"
+   ],
+   "rewards": {
+    "science": 120,
+    "funds": 60000
+   },
+   "coop_variant": "Chaque joueur lance et pilote SON vaisseau (SPEC-MULTI-01) — le vrai baptême du multi",
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "exercice_sauvetage",
+   "arc": "infrastructure",
+   "tier": 4,
+   "name": "Exercice SAR",
+   "prereqs": [
+    "premier_docking"
+   ],
+   "requires_capability": "orbit",
+   "objectives": [
+    "Scénario: un vaisseau-cible sans carburant en orbite (généré par la mission)",
+    "Docker et transférer 200 unités OU évacuer l'équipage en EVA"
+   ],
+   "rewards": {
+    "science": 100,
+    "funds": 50000,
+    "note": "tutoriel du système de détresse (SPEC-MULTI-03) en conditions contrôlées"
+   },
+   "coop_variant": "Fortement recommandé à deux: le naufragé gère son EC pendant que l'autre monte le vaisseau de secours",
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "station_verdane",
+   "arc": "infrastructure",
+   "tier": 5,
+   "name": "Station Verdane-1",
+   "prereqs": [
+    "premier_docking"
+   ],
+   "requires_capability": "orbit",
+   "objectives": [
+    "Assembler une station de 3 modules minimum (plan d'assemblage, SPEC-MULTI-04)",
+    "Y maintenir 2 kerbonautes pendant 30 jours"
+   ],
+   "rewards": {
+    "science": 250,
+    "funds": 150000,
+    "roster": "+1 ingénieur niveau 2"
+   },
+   "coop_variant": "Chaque joueur lance des modules — premier vrai projet MULTI-04",
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "fenetre_ocre",
+   "arc": "ocre",
+   "tier": 5,
+   "name": "La fenêtre",
+   "prereqs": [
+    "station_verdane",
+    "croc_incline"
+   ],
+   "requires_capability": "interplanetary",
+   "objectives": [
+    "Attendre et exécuter un transfert vers Ocre (fenêtre calculée au poste Navigation)",
+    "Capture en orbite d'Ocre"
+   ],
+   "rewards": {
+    "science": 300,
+    "funds": 120000
+   },
+   "coop_variant": null,
+   "grants_milestone": "interplanetary",
+   "artifact": null
+  },
+  {
+   "id": "ocre_surface",
+   "arc": "ocre",
+   "tier": 6,
+   "name": "Poussière rouge",
+   "prereqs": [
+    "fenetre_ocre"
+   ],
+   "requires_capability": "interplanetary",
+   "objectives": [
+    "Atterrir sur Ocre (parachutes + rétro-propulsion: l'atmosphère ne suffit pas)",
+    "Explorer 2 biomes de surface"
+   ],
+   "rewards": {
+    "science": 350,
+    "funds": 140000
+   },
+   "coop_variant": null,
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "porte_muette",
+   "arc": "ocre",
+   "tier": 6,
+   "name": "La Porte",
+   "prereqs": [
+    "ocre_surface",
+    "monolithe"
+   ],
+   "requires_capability": "interplanetary",
+   "objectives": [
+    "Localiser l'anneau (visible d'orbite basse)",
+    "Activer les 2 pupitres à 400 m d'écart dans la même fenêtre de 10 s",
+    "Écouter"
+   ],
+   "rewards": {
+    "science": 400,
+    "lore_fragments": 2,
+    "alliage_precurseur": 2,
+    "unlock": "le scan orbital surligne désormais tous les artefacts"
+   },
+   "coop_variant": "OBLIGATOIREMENT à deux en local... ou un joueur très rapide en rover",
+   "grants_milestone": null,
+   "artifact": "porte_ocre"
+  },
+  {
+   "id": "silicates_run",
+   "arc": "ocre",
+   "tier": 6,
+   "name": "Filon des canyons",
+   "prereqs": [
+    "ocre_surface"
+   ],
+   "requires_capability": "interplanetary",
+   "objectives": [
+    "Forer 120 kg de silicates dans un canyon (concentration x2)",
+    "Retour Verdane avec aérofreinage"
+   ],
+   "rewards": {
+    "science": 60,
+    "funds": 90000
+   },
+   "coop_variant": "Le cargo plein rend la rentrée sportive: un joueur pilote, l'autre gère la chauffe et largue si nécessaire",
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "silex_toe",
+   "arc": "ocre",
+   "tier": 6,
+   "name": "Toucher Silex",
+   "prereqs": [
+    "fenetre_ocre"
+   ],
+   "requires_capability": "interplanetary",
+   "objectives": [
+    "Se poser sur Silex (g=0.18: c'est un docking déguisé)",
+    "Repartir SANS redécoller: sauter en EVA jusqu'à l'orbite (v_esc=71 m/s)"
+   ],
+   "rewards": {
+    "science": 220,
+    "funds": 60000
+   },
+   "coop_variant": null,
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "prospection_morcel",
+   "arc": "ceinture",
+   "tier": 7,
+   "name": "Prospecteurs",
+   "prereqs": [
+    "fenetre_ocre"
+   ],
+   "requires_capability": "belt_ops",
+   "objectives": [
+    "Scanner 5 astéroïdes de la ceinture",
+    "Identifier un métallique (~20%)"
+   ],
+   "rewards": {
+    "science": 260,
+    "funds": 100000
+   },
+   "coop_variant": null,
+   "grants_milestone": "belt_ops",
+   "artifact": null
+  },
+  {
+   "id": "ferrite_anchor",
+   "arc": "ceinture",
+   "tier": 7,
+   "name": "Deux points d'ancrage",
+   "prereqs": [
+    "prospection_morcel"
+   ],
+   "requires_capability": "belt_ops",
+   "objectives": [
+    "Ancrer DEUX points sur un astéroïde métallique (2 vaisseaux, ou grappin + jambes)",
+    "Forer 80 kg de ferrite",
+    "Retour Verdane"
+   ],
+   "rewards": {
+    "science": 200,
+    "funds": 130000
+   },
+   "coop_variant": "LA mission coop de milieu de partie: forer en micro-g à deux vaisseaux synchronisés",
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "vaisseau_semence",
+   "arc": "ceinture",
+   "tier": 7,
+   "name": "Le signal de la ceinture",
+   "prereqs": [
+    "prospection_morcel",
+    "porte_muette"
+   ],
+   "requires_capability": "belt_ops",
+   "objectives": [
+    "Trianguler le signal (2 vaisseaux = position exacte; 1 seul = longue recherche visuelle)",
+    "Docker sur l'épave EN ROTATION",
+    "Explorer la coque en EVA"
+   ],
+   "rewards": {
+    "science": 600,
+    "lore_fragments": 2,
+    "alliage_precurseur": 2,
+    "unlock": "3 kits universels Précurseurs trouvés à bord"
+   },
+   "coop_variant": "Triangulation à deux vaisseaux + docking sur cible en rotation: le pic de difficulté pilotage",
+   "grants_milestone": null,
+   "artifact": "epave_ceinture"
+  },
+  {
+   "id": "goliath_transfer",
+   "arc": "goliath",
+   "tier": 8,
+   "name": "Le grand saut",
+   "prereqs": [
+    "ferrite_anchor",
+    "station_verdane"
+   ],
+   "requires_capability": "goliath_system",
+   "objectives": [
+    "Assembler un vaisseau interplanétaire en orbite (300 pièces max)",
+    "Transfert et capture autour de Goliath (aérocapture autorisée)"
+   ],
+   "rewards": {
+    "science": 500,
+    "funds": 250000
+   },
+   "coop_variant": "Sans assemblage orbital à deux, le Δv ne passe pas — c'est voulu",
+   "grants_milestone": "goliath_system",
+   "artifact": null
+  },
+  {
+   "id": "vulcain_soufre",
+   "arc": "goliath",
+   "tier": 8,
+   "name": "Les évents",
+   "prereqs": [
+    "goliath_transfer"
+   ],
+   "requires_capability": "goliath_system",
+   "objectives": [
+    "Se poser sur Vulcain hors zone d'éruption",
+    "Collecter 90 kg de soufre près d'un évent (dégâts thermiques légers continus)"
+   ],
+   "rewards": {
+    "science": 400,
+    "funds": 150000
+   },
+   "coop_variant": "Un collecteur au sol qui prend des dégâts, un chrono en orbite qui surveille l'évent",
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "glacia_carottes",
+   "arc": "goliath",
+   "tier": 8,
+   "name": "Carottage",
+   "prereqs": [
+    "goliath_transfer"
+   ],
+   "requires_capability": "goliath_system",
+   "objectives": [
+    "Atterrir sur Glacia (surface glissante)",
+    "Carotter 80 kg de cryolite",
+    "La maintenir sous 280 K jusqu'à Verdane (radiateurs!)"
+   ],
+   "rewards": {
+    "science": 420,
+    "funds": 160000
+   },
+   "coop_variant": null,
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "aiguilles",
+   "arc": "goliath",
+   "tier": 9,
+   "name": "Le chant des Aiguilles",
+   "prereqs": [
+    "glacia_carottes",
+    "vaisseau_semence"
+   ],
+   "requires_capability": "goliath_system",
+   "objectives": [
+    "Localiser les trois flèches (71°N)",
+    "Un kerbonaute au sommet (escalade EVA), un au pupitre",
+    "Attendre le zénith d'Errante (~31 h, calculable au poste Navigation)",
+    "Écouter le chant"
+   ],
+   "rewards": {
+    "science": 500,
+    "lore_fragments": 2,
+    "unlock": "l'anomalie d'Errante apparaît sur la carte"
+   },
+   "coop_variant": "Structurellement à deux (sommet + pupitre). En solo: aller-retour chronométré very fun",
+   "grants_milestone": null,
+   "artifact": "reseau_glacia"
+  },
+  {
+   "id": "scoop_he3",
+   "arc": "goliath",
+   "tier": 9,
+   "name": "L'écope",
+   "prereqs": [
+    "goliath_transfer"
+   ],
+   "requires_capability": "goliath_system",
+   "objectives": [
+    "Survol rasant de Goliath, périapsis dans la fenêtre 1.35-1.42 Mm",
+    "Collecter 40 unités d'He-3 (plusieurs passes autorisées)"
+   ],
+   "rewards": {
+    "science": 450,
+    "funds": 200000
+   },
+   "coop_variant": "Le pilote tient le corridor, l'ingénieur gère la chauffe et le débit d'écope — 90 secondes de sueur par passe",
+   "grants_milestone": null,
+   "artifact": null
+  },
+  {
+   "id": "ondine_bleue",
+   "arc": "confins",
+   "tier": 10,
+   "name": "La géante bleue",
+   "prereqs": [
+    "scoop_he3",
+    "aiguilles"
+   ],
+   "requires_capability": "outer_system",
+   "objectives": [
+    "Transfert vers Ondine (fenêtres rares — le poste Navigation devient indispensable)",
+    "Capture et cartographie orbitale"
+   ],
+   "rewards": {
+    "science": 700,
+    "funds": 300000
+   },
+   "coop_variant": null,
+   "grants_milestone": "outer_system",
+   "artifact": null
+  },
+  {
+   "id": "coeur_errante",
+   "arc": "confins",
+   "tier": 10,
+   "name": "Ce n'est pas une lune",
+   "prereqs": [
+    "ondine_bleue"
+   ],
+   "requires_capability": "outer_system",
+   "objectives": [
+    "Rejoindre Errante (rétrograde, i=168°: ~2x le Δv d'une lune sage)",
+    "Atteindre le point sub-Ondine",
+    "Ouvrir le Cœur"
+   ],
+   "rewards": {
+    "science": 1200,
+    "lore_fragments": 3,
+    "alliage_precurseur": 3,
+    "unlock": "trait d'équipage 'Éveillé' (+1 science, tout le roster)"
+   },
+   "coop_variant": null,
+   "grants_milestone": null,
+   "artifact": "coeur_errante"
+  },
+  {
+   "id": "phare_frimas",
+   "arc": "confins",
+   "tier": 11,
+   "name": "Le Phare",
+   "prereqs": [
+    "coeur_errante"
+   ],
+   "requires_capability": "outer_system",
+   "objectives": [
+    "Expédition Frimas (a=340 Gm, e=0.24, i=11.5°: le voyage d'une carrière)",
+    "Atteindre le pôle sud",
+    "Activer le Phare... et écouter la réponse"
+   ],
+   "rewards": {
+    "science": 2000,
+    "lore_fragments": 2,
+    "alliage_precurseur": 3,
+    "unlock": "fin de l'arc Précurseurs v1. Générique. Puis: 'signal entrant...'"
+   },
+   "coop_variant": "De facto coop: assemblage orbital + relais de pilotage sur ~2 ans de jeu. La mission-monument",
+   "grants_milestone": null,
+   "artifact": "balise_frimas"
+  }
+ ],
+ "validation": {
+  "errors": [],
+  "warnings": [
+   "xenogel: pas de mission dédiée (collecte libre post-coeur_errante) — assumé"
+  ]
+ }
+}

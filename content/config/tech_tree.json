@@ -1,0 +1,530 @@
+{
+ "meta": {
+  "version": "1.0",
+  "loop": "1) faire de la science -> 2) débloquer l'accès à une ressource -> 3) aller l'EXTRAIRE (foreuse/écope/grappin) -> 4) la RAMENER sur Verdane (récupération au sol = crédit R&D) -> 5) dépenser au centre R&D -> goto 1 plus loin",
+  "recovery_rule": "les ressources ne créditent le R&D QUE récupérées sur Verdane. Perdre le cargo à la rentrée = tout perdre. La science transmise par antenne subit -40%, rapportée = 100%.",
+  "coop_hooks": [
+   "forage en ceinture: 2 points d'ancrage requis (2 vaisseaux ou grappin+jambes)",
+   "écopage He-3: un pilote au survol rasant, un ingénieur qui gère la chauffe",
+   "logistique cargo: MULTI-04 prend tout son sens pour rapporter 600 kg de Goliath"
+  ]
+ },
+ "resources": {
+  "science": {
+   "name": "Science",
+   "unit": "points",
+   "source": "expériences partout (multiplicateur par corps, cf. star_system.json)",
+   "requires_capability": null,
+   "transport": "transmise (avec perte) ou rapportée (100%)",
+   "color": "#4fc3f7"
+  },
+  "regolite": {
+   "name": "Régolite de Méline",
+   "unit": "kg",
+   "source": "forage de surface, Méline & Croc",
+   "requires_capability": "moon_landing",
+   "transport": "1 kg = 1 kg de masse au retour. Filons: 40-120 kg/site",
+   "color": "#9e9e9e"
+  },
+  "silicate": {
+   "name": "Silicates d'Ocre",
+   "unit": "kg",
+   "source": "forage de surface, canyons d'Ocre (concentration x2 dans les canyons)",
+   "requires_capability": "interplanetary",
+   "transport": "retour interplanétaire obligatoire — l'aérofreinage sur Verdane est votre ami",
+   "color": "#ff8a65"
+  },
+  "ferrite": {
+   "name": "Ferrite de Morcel",
+   "unit": "kg",
+   "source": "forage sur astéroïdes MÉTALLIQUES uniquement (~20% des rochers, scan requis)",
+   "requires_capability": "belt_ops",
+   "transport": "co-orbiter + forer en micro-g: le forage impose 2 points d'ancrage (hook coop)",
+   "color": "#b0bec5"
+  },
+  "soufre": {
+   "name": "Soufre de Vulcain",
+   "unit": "kg",
+   "source": "collecte près des évents volcaniques de Vulcain (zone de dégâts thermiques légers)",
+   "requires_capability": "goliath_system",
+   "transport": "fenêtres Goliath rares: planifier le retour AVANT d'alunir",
+   "color": "#ffd54f"
+  },
+  "cryolite": {
+   "name": "Cryolite de Glacia",
+   "unit": "kg",
+   "source": "carottage des fractures de glace, Glacia",
+   "requires_capability": "goliath_system",
+   "transport": "fond thermosensible: si T° pièce cargo > 280K pendant >10 min, perte 50%",
+   "color": "#b3e5fc"
+  },
+  "helium3": {
+   "name": "Hélium-3 de Goliath",
+   "unit": "unités",
+   "source": "écope atmosphérique en survol rasant de Goliath (périapsis 1.35-1.42 Mm)",
+   "requires_capability": "goliath_system",
+   "transport": "le survol d'écopage EST le gameplay: trop bas = désintégration, trop haut = rien",
+   "color": "#ce93d8"
+  },
+  "xenogel": {
+   "name": "Xénogel d'Errante",
+   "unit": "kg",
+   "source": "suintements aux abords du Cœur d'Errante (après découverte de l'artefact)",
+   "requires_capability": "outer_system",
+   "transport": "orbite rétrograde inclinée: ~2x le Δv d'une lune sage",
+   "color": "#80cbc4"
+  },
+  "alliage_precurseur": {
+   "name": "Alliage Précurseur",
+   "unit": "fragments",
+   "source": "1-3 fragments par site d'artefact (quantité FINIE: 11 dans tout le système)",
+   "requires_capability": "moon_landing",
+   "transport": "indestructible, insensible à tout. Évidemment.",
+   "color": "#7e57c2"
+  }
+ },
+ "capabilities": [
+  "launch",
+  "orbit",
+  "moon_landing",
+  "interplanetary",
+  "belt_ops",
+  "goliath_system",
+  "outer_system"
+ ],
+ "nodes": [
+  {
+   "id": "depart",
+   "tier": 0,
+   "name": "Programme initial",
+   "prereqs": [],
+   "cost": {},
+   "unlocks_parts": [
+    "pod_mk1",
+    "srb_hammer",
+    "chute_mk16",
+    "fin_basic",
+    "decoupler_s",
+    "battery_s"
+   ],
+   "grants_capability": "launch",
+   "note": "Le kit du premier vol: un pod, un pétard, un parachute, l'espoir."
+  },
+  {
+   "id": "propulsion_liquide",
+   "tier": 1,
+   "name": "Propulsion liquide",
+   "prereqs": [
+    "depart"
+   ],
+   "cost": {
+    "science": 40
+   },
+   "unlocks_parts": [
+    "tank_xs",
+    "tank_s",
+    "engine_reliant",
+    "nose_cone_s"
+   ],
+   "grants_capability": null,
+   "note": "Le throttle change tout."
+  },
+  {
+   "id": "survie_rentree",
+   "tier": 1,
+   "name": "Survie et rentrée",
+   "prereqs": [
+    "depart"
+   ],
+   "cost": {
+    "science": 30
+   },
+   "unlocks_parts": [
+    "heatshield_s",
+    "chute_radial"
+   ],
+   "grants_capability": null,
+   "note": "Revenir est la moitié du voyage."
+  },
+  {
+   "id": "controle_vol",
+   "tier": 2,
+   "name": "Contrôle de vol",
+   "prereqs": [
+    "propulsion_liquide"
+   ],
+   "cost": {
+    "science": 60
+   },
+   "unlocks_parts": [
+    "fin_control",
+    "reaction_wheel_s"
+   ],
+   "grants_capability": null,
+   "note": "Gimbal + volants: fini les fusées-toupies."
+  },
+  {
+   "id": "mise_en_orbite",
+   "tier": 2,
+   "name": "Mise en orbite",
+   "prereqs": [
+    "propulsion_liquide",
+    "survie_rentree"
+   ],
+   "cost": {
+    "science": 90
+   },
+   "unlocks_parts": [
+    "engine_swivel",
+    "tank_s_long",
+    "decoupler_radial"
+   ],
+   "grants_capability": "orbit",
+   "note": "Étages latéraux + moteur vectoriel = orbite atteignable."
+  },
+  {
+   "id": "systemes_sonde",
+   "tier": 2,
+   "name": "Systèmes de sonde",
+   "prereqs": [
+    "mise_en_orbite"
+   ],
+   "cost": {
+    "science": 70
+   },
+   "unlocks_parts": [
+    "probe_core",
+    "solar_panel_1x6",
+    "engine_ant"
+   ],
+   "grants_capability": null,
+   "note": "Voler sans risquer personne."
+  },
+  {
+   "id": "operations_lunaires",
+   "tier": 3,
+   "name": "Opérations lunaires",
+   "prereqs": [
+    "mise_en_orbite",
+    "controle_vol"
+   ],
+   "cost": {
+    "science": 160
+   },
+   "unlocks_parts": [
+    "engine_terrier",
+    "landing_leg",
+    "pod_mk2"
+   ],
+   "grants_capability": "moon_landing",
+   "note": "Terrier pour l'espace, jambes pour Méline. Débloque l'accès RÉGOLITE."
+  },
+  {
+   "id": "maintenance_orbitale",
+   "tier": 3,
+   "name": "Maintenance orbitale",
+   "prereqs": [
+    "systemes_sonde"
+   ],
+   "cost": {
+    "science": 120
+   },
+   "unlocks_parts": [
+    "spare_container_s",
+    "kit_etancheite",
+    "kit_electrique",
+    "cartouche_pyro"
+   ],
+   "grants_capability": null,
+   "note": "Le métier d'ingénieur commence (SPEC-COOP-03)."
+  },
+  {
+   "id": "forage_leger",
+   "tier": 4,
+   "name": "Forage léger",
+   "prereqs": [
+    "operations_lunaires"
+   ],
+   "cost": {
+    "science": 140,
+    "regolite": 0
+   },
+   "unlocks_parts": [
+    "drill_s",
+    "cargo_bay_s"
+   ],
+   "grants_capability": null,
+   "note": "NOUVEAU: foreuse de surface + soute cargo. La régolite se ramasse ici — ce nœud n'en coûte pas, il l'ouvre."
+  },
+  {
+   "id": "structures_lourdes",
+   "tier": 4,
+   "name": "Structures lourdes",
+   "prereqs": [
+    "operations_lunaires"
+   ],
+   "cost": {
+    "science": 180,
+    "regolite": 150
+   },
+   "unlocks_parts": [
+    "tank_m",
+    "decoupler_m",
+    "adapter_m_s",
+    "srb_thumper"
+   ],
+   "grants_capability": null,
+   "note": "La régolite sert de charge d'essai aux structures 2.5m. 150 kg = ~2 missions de forage Méline."
+  },
+  {
+   "id": "mecanique_avancee",
+   "tier": 4,
+   "name": "Mécanique avancée",
+   "prereqs": [
+    "maintenance_orbitale",
+    "operations_lunaires"
+   ],
+   "cost": {
+    "science": 150,
+    "regolite": 80
+   },
+   "unlocks_parts": [
+    "kit_mecanique",
+    "module_turbopompe"
+   ],
+   "grants_capability": null,
+   "note": "Les spares lourds. Réparer un Mainsail en orbite devient possible."
+  },
+  {
+   "id": "moteurs_lourds",
+   "tier": 5,
+   "name": "Moteurs lourds",
+   "prereqs": [
+    "structures_lourdes"
+   ],
+   "cost": {
+    "science": 260,
+    "regolite": 200
+   },
+   "unlocks_parts": [
+    "engine_mainsail",
+    "fairing_m"
+   ],
+   "grants_capability": "interplanetary",
+   "note": "Le Grand-Voile ouvre Ocre. Débloque l'accès SILICATES."
+  },
+  {
+   "id": "rendez_vous",
+   "tier": 5,
+   "name": "Rendez-vous et amarrage",
+   "prereqs": [
+    "mecanique_avancee",
+    "structures_lourdes"
+   ],
+   "cost": {
+    "science": 220,
+    "regolite": 120
+   },
+   "unlocks_parts": [
+    "docking_port_s",
+    "rcs_block"
+   ],
+   "grants_capability": null,
+   "note": "Prérequis de fait de l'assemblage orbital (SPEC-MULTI-04)."
+  },
+  {
+   "id": "prospection",
+   "tier": 5,
+   "name": "Prospection orbitale",
+   "prereqs": [
+    "moteurs_lourds"
+   ],
+   "cost": {
+    "science": 200
+   },
+   "unlocks_parts": [
+    "scanner_orbital"
+   ],
+   "grants_capability": "belt_ops",
+   "note": "NOUVEAU: le scanner détecte anomalies (artefacts) ET composition des astéroïdes. Débloque l'accès FERRITE."
+  },
+  {
+   "id": "metallurgie_orbitale",
+   "tier": 6,
+   "name": "Métallurgie orbitale",
+   "prereqs": [
+    "prospection",
+    "rendez_vous"
+   ],
+   "cost": {
+    "science": 340,
+    "silicate": 250,
+    "ferrite": 100
+   },
+   "unlocks_parts": [
+    "tank_l",
+    "cargo_bay_m"
+   ],
+   "grants_capability": null,
+   "note": "Les réservoirs 3.75m exigent la ferrite de la ceinture: personne n'a dit que ce serait simple."
+  },
+  {
+   "id": "ancrage_microg",
+   "tier": 6,
+   "name": "Ancrage micro-gravité",
+   "prereqs": [
+    "prospection"
+   ],
+   "cost": {
+    "science": 280,
+    "ferrite": 60
+   },
+   "unlocks_parts": [
+    "grappin",
+    "drill_m"
+   ],
+   "grants_capability": "goliath_system",
+   "note": "NOUVEAU: grappin (capture d'astéroïdes/épaves, MULTI-03 remorquage) + foreuse lourde. Le grappin rend le système de Goliath exploitable. Débloque SOUFRE/CRYOLITE/He3."
+  },
+  {
+   "id": "propulsion_extreme",
+   "tier": 7,
+   "name": "Propulsion extrême",
+   "prereqs": [
+    "metallurgie_orbitale",
+    "ancrage_microg"
+   ],
+   "cost": {
+    "science": 500,
+    "soufre": 180,
+    "helium3": 40
+   },
+   "unlocks_parts": [
+    "engine_vector_cluster"
+   ],
+   "grants_capability": "outer_system",
+   "note": "Le Mammouth: soufre pour les tuyères, He-3 pour l'allumage. Ouvre Ondine/Errante/Frimas. Débloque XÉNOGEL."
+  },
+  {
+   "id": "cryogenie",
+   "tier": 7,
+   "name": "Cryogénie appliquée",
+   "prereqs": [
+    "ancrage_microg"
+   ],
+   "cost": {
+    "science": 420,
+    "cryolite": 150
+   },
+   "unlocks_parts": [
+    "tank_cryo_m",
+    "radiator_s"
+   ],
+   "grants_capability": null,
+   "note": "NOUVEAU: réservoir cryo sans boil-off + radiateurs. Indispensable pour les transferts > 1 an."
+  },
+  {
+   "id": "heritage_precurseur",
+   "tier": 8,
+   "name": "Héritage Précurseur",
+   "prereqs": [
+    "propulsion_extreme",
+    "cryogenie"
+   ],
+   "cost": {
+    "science": 800,
+    "xenogel": 60,
+    "alliage_precurseur": 6
+   },
+   "unlocks_parts": [
+    "kit_universel",
+    "engine_ant_x"
+   ],
+   "grants_capability": null,
+   "note": "NOUVEAU: kit universel (répare TOUT mode, cf. Vaisseau-Semence) + version Précurseur du moteur Fourmi (Isp 420). 6 fragments sur les 11 du système: choisir ses artefacts."
+  }
+ ],
+ "new_parts_v1_3": {
+  "drill_s": {
+   "name": "Foreuse TAU-1",
+   "category": "isru",
+   "mass_dry": 0.12,
+   "cost": 900,
+   "extract_rate_kg_per_h": 15,
+   "note": "surface uniquement, pièce radiale"
+  },
+  "drill_m": {
+   "name": "Foreuse TAU-2",
+   "category": "isru",
+   "mass_dry": 0.4,
+   "cost": 2800,
+   "extract_rate_kg_per_h": 60,
+   "note": "fonctionne en micro-g si ancrée (grappin ou 2e point)"
+  },
+  "cargo_bay_s": {
+   "name": "Soute cargo S",
+   "category": "isru",
+   "mass_dry": 0.2,
+   "capacity_kg": 150,
+   "cost": 600
+  },
+  "cargo_bay_m": {
+   "name": "Soute cargo M",
+   "category": "isru",
+   "mass_dry": 0.6,
+   "capacity_kg": 600,
+   "cost": 1800
+  },
+  "scanner_orbital": {
+   "name": "Scanner d'anomalies",
+   "category": "science",
+   "mass_dry": 0.08,
+   "cost": 1500,
+   "range_km": 250,
+   "cone_deg": 15,
+   "note": "détecte artefacts + composition astéroïdes (cf. star_system.json detection)"
+  },
+  "grappin": {
+   "name": "Grappin d'ancrage",
+   "category": "utility",
+   "mass_dry": 0.15,
+   "cost": 2200,
+   "note": "capture astéroïde/épave sans port. Remorquage MULTI-03."
+  },
+  "tank_cryo_m": {
+   "name": "Réservoir cryo 2.5m",
+   "category": "fuel_tank",
+   "mass_dry": 2.4,
+   "mass_wet": 18.4,
+   "fuel_units": 3200,
+   "cost": 6500,
+   "note": "zéro boil-off si radiateurs actifs"
+  },
+  "radiator_s": {
+   "name": "Radiateur déployable",
+   "category": "thermal",
+   "mass_dry": 0.05,
+   "cost": 450,
+   "heat_dissipation": "protège cryolite en soute (cf. transport)"
+  },
+  "kit_universel": {
+   "name": "Kit universel Précurseur",
+   "category": "spare",
+   "mass_kg": 10,
+   "note": "répare n'importe quel mode, y compris critical. Ne se fabrique pas: se mérite."
+  },
+  "engine_ant_x": {
+   "name": "Fourmi-X",
+   "category": "engine",
+   "mass_dry": 0.02,
+   "thrust_vac": 2.4,
+   "isp_vac": 420,
+   "cost": 4000,
+   "note": "techno Précurseur rétro-conçue"
+  }
+ },
+ "validation": {
+  "errors": [],
+  "warnings": []
+ }
+}

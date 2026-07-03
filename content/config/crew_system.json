@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "version": "1.0",
+    "description": "Système de compétences kerbonautes pour KSPClone. Les attributs vont de 1 à 10 (5 = moyenne). Toutes les formules référencent rocket_parts v1.1.",
+    "design_intent": "Chaque attribut doit être ressenti manette en main. Pas de stat 'passive invisible'. En coop, les specs poussent à se répartir les rôles sans les verrouiller."
+  },
+
+  "attributes": {
+    "pilotage": {
+      "name": "Pilotage",
+      "affects": [
+        "Précision SAS: oscillation résiduelle = base * (1.5 - 0.1 * stat). À 10, tenue d'attitude quasi parfaite; à 1, la fusée 'flotte' autour du cap.",
+        "Assists de vol débloqués par palier: stat 3 = maintien prograde/rétrograde, 5 = maintien de cap manœuvre, 7 = exécution auto de manœuvre, 9 = suicide burn assisté.",
+        "Amortissement des couples parasites (srb_thrust_asym, rcs_valve_stuck): couple ressenti * (1.3 - 0.08 * stat)."
+      ]
+    },
+    "ingenierie": {
+      "name": "Ingénierie",
+      "affects": [
+        "Temps de réparation EVA: repair_time_s * (1.6 - 0.11 * stat). À 10 = 2x plus rapide qu'à 5.",
+        "Réparations débloquées par sévérité: stat 1+ = minor, stat 4+ = major, stat 7+ = critical (quand repairable_eva = true).",
+        "Inspection pré-vol (au pad, 60s par étage): +0.005 * stat de reliability effective sur les pièces inspectées, une fois par vol.",
+        "Chance de sauver un chute_fail_deploy en EVA: 30% de base -> 30% + 4% * stat."
+      ]
+    },
+    "navigation": {
+      "name": "Navigation",
+      "affects": [
+        "Précision des prédictions orbitales: bruit sur les marqueurs (Ap/Pe, closest approach) = ±(11 - stat)%. À 10, données exactes; à 3, l'intercept est 'approximatif'.",
+        "Paliers d'outils: stat 3 = nœuds de manœuvre, 5 = closest approach, 7 = fenêtres de transfert affichées, 9 = trajectoires multi-corps (patched conics étendues).",
+        "Coût Δv des corrections auto-planifiées: * (1.25 - 0.025 * stat)."
+      ]
+    },
+    "sang_froid": {
+      "name": "Sang-froid",
+      "affects": [
+        "Jauge de stress: monte lors d'avaries critical, G > 6, feu, spin incontrôlé. Vitesse de montée * (1.5 - 0.1 * stat).",
+        "Au-delà de 80% de stress: tremblement des inputs (bruit sur les axes), temps de réparation +50%, voix paniquées.",
+        "Récupération de stress: 2%/s * (0.5 + 0.1 * stat) quand la situation est stable."
+      ]
+    },
+    "condition_physique": {
+      "name": "Condition physique",
+      "affects": [
+        "Tolérance aux G avant voile noir: 5 + 0.4 * stat (en G soutenus).",
+        "Monoprop EVA consommé: * (1.4 - 0.08 * stat).",
+        "Vitesse de déplacement EVA (surface et échelles): * (0.8 + 0.04 * stat)."
+      ]
+    },
+    "science": {
+      "name": "Science",
+      "affects": [
+        "Rendement des expériences: points * (0.6 + 0.08 * stat).",
+        "Paliers: stat 3 = reset des expériences en vol, 6 = analyse à bord (transmission sans perte), 9 = données bonus sur biomes inexplorés.",
+        "Diagnostic d'avarie: à stat 5+, le mode de panne exact est identifié instantanément (sinon le joueur voit juste 'dysfonctionnement moteur' et doit inspecter en EVA)."
+      ]
+    }
+  },
+
+  "specializations": {
+    "pilote":     { "primary": "pilotage",   "secondary": "sang_froid",          "bonus": "+2 pilotage, +1 sang-froid. Unique: garde le contrôle SAS même si avionics_glitch actif." },
+    "ingenieur":  { "primary": "ingenierie", "secondary": "condition_physique",  "bonus": "+2 ingénierie, +1 condition physique. Unique: peut réparer les modes critical dès stat 5 (au lieu de 7), et emporte 1 pièce de rechange gratuite." },
+    "navigateur": { "primary": "navigation", "secondary": "science",            "bonus": "+2 navigation, +1 science. Unique: voit les prédictions d'orbite pour TOUS les vaisseaux de la partie (utile en coop rendez-vous)." },
+    "scientifique": { "primary": "science",  "secondary": "ingenierie",         "bonus": "+2 science, +1 ingénierie. Unique: les diagnostics révèlent aussi la probabilité de prochaine panne de chaque pièce." },
+    "touriste":   { "primary": null, "secondary": null, "bonus": "Aucun. Ne peut ni piloter ni sortir en EVA. Rapporte de l'argent au contrat. Stress monte 2x plus vite." }
+  },
+
+  "traits": {
+    "description": "Un trait tiré (ou choisi) par perso à la création. Petits modificateurs à forte personnalité.",
+    "pool": [
+      { "id": "mains_sures",     "name": "Mains sûres",       "effect": "repair_time_s -10% supplémentaire, mais vitesse EVA -10%." },
+      { "id": "tete_brulee",     "name": "Tête brûlée",       "effect": "stress monte 30% moins vite, mais +15% de bruit sur les inputs fins (docking plus dur)." },
+      { "id": "meticuleux",      "name": "Méticuleux",        "effect": "inspection pré-vol 2x plus efficace, mais dure 2x plus longtemps." },
+      { "id": "veteran",         "name": "Vétéran",           "effect": "+1 à l'attribut primaire de la spé, XP gagnée -20% (il a moins à apprendre)." },
+      { "id": "chanceux",        "name": "Chanceux",          "effect": "une fois par vol, le premier check de reliability raté est relancé." },
+      { "id": "estomac_fragile", "name": "Estomac fragile",   "effect": "-1 G de tolérance, mais +10% de rendement science (il prend des notes très détaillées)." },
+      { "id": "bricoleur",       "name": "Bricoleur",         "effect": "peut tenter une réparation SANS pièce de rechange à 40% de chance de réussite (échec = +20 dégâts à la pièce)." },
+      { "id": "oreille_fine",    "name": "Oreille fine",      "effect": "entend les pannes imminentes: préavis audio 5s avant un check de reliability risqué (wear > 0.3)." }
+    ]
+  },
+
+  "progression": {
+    "xp_sources": {
+      "atteindre_orbite": 50, "sortie_eva": 20, "reparation_minor": 15, "reparation_major": 30,
+      "reparation_critical": 60, "docking_reussi": 40, "atterrissage_corps_nouveau": 100,
+      "manoeuvre_precision_5pct": 25, "survie_avarie_critical": 45, "experience_science": 10
+    },
+    "leveling": "Niveau N requiert N * 100 XP. Chaque niveau = +1 point d'attribut à répartir librement (max 10 par attribut). Niveau max: 12.",
+    "xp_partagee_coop": "Les XP d'un événement vont au perso qui l'a accompli, +25% du montant à tout l'équipage présent à bord (encourage les missions habitées à plusieurs).",
+    "mort": "Si permadeath activé: perso perdu définitivement. Sinon: indisponible 3 missions et -1 sang-froid permanent."
+  },
+
+  "integration_avec_avaries": {
+    "repair_time_effectif": "catalog.repair_time_s * (1.6 - 0.11 * ingenierie) * (stress > 0.8 ? 1.5 : 1.0) * traits",
+    "check_reliability": "Le tirage lui-même ne dépend PAS des stats (le matériel ne sait pas qui le pilote) — SAUF l'inspection pré-vol de l'ingénieur qui améliore reliability_effective. Ça garde la tension: un bon équipage gère mieux les pannes mais ne les empêche pas toutes.",
+    "diagnostic": "science < 5: le joueur voit la catégorie de panne, pas le mode. Il doit inspecter en EVA (10s à proximité de la pièce) pour révéler le mode et le temps de réparation.",
+    "seuil_reparation": "severity minor = ingenierie 1+, major = 4+, critical = 7+ (5+ pour la spé ingénieur)."
+  },
+
+  "sample_crew": [
+    { "name": "Valentina", "specialization": "pilote",     "level": 3, "attributes": { "pilotage": 8, "ingenierie": 3, "navigation": 5, "sang_froid": 7, "condition_physique": 5, "science": 2 }, "trait": "tete_brulee" },
+    { "name": "Bill",      "specialization": "ingenieur",  "level": 3, "attributes": { "pilotage": 2, "ingenierie": 8, "navigation": 3, "sang_froid": 5, "condition_physique": 6, "science": 4 }, "trait": "bricoleur" },
+    { "name": "Bob",       "specialization": "scientifique","level": 2, "attributes": { "pilotage": 2, "ingenierie": 5, "navigation": 4, "sang_froid": 3, "condition_physique": 4, "science": 8 }, "trait": "estomac_fragile" },
+    { "name": "Jebediah",  "specialization": "pilote",     "level": 5, "attributes": { "pilotage": 9, "ingenierie": 4, "navigation": 6, "sang_froid": 10, "condition_physique": 7, "science": 1 }, "trait": "chanceux" }
+  ]
+}
