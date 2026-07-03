@@ -27,6 +27,9 @@ for p in parts["parts"]:
     for fm in p.get("failure_modes", []):
         if fm["type"] not in mode_ids: E.append(f"parts/{p['id']}: mode inconnu {fm['type']}")
     if "durability" not in p: E.append(f"parts/{p['id']}: durability manquante")
+    g = p.get("geometry")
+    if not g or g.get("height_m",0) <= 0 or g.get("radius_m",0) <= 0:
+        E.append(f"parts/{p['id']}: geometry manquante ou invalide (contrat PartCatalogLoader)")
 for mid, m in parts["failure_modes_catalog"].items():
     rs = m.get("required_spare")
     if rs is not None and rs not in spare_ids: E.append(f"mode {mid}: spare inconnu {rs}")

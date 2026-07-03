@@ -1,6 +1,6 @@
 {
  "meta": {
-  "version": "1.3",
+  "version": "1.3.1",
   "units": {
    "mass": "tonnes",
    "thrust": "kN",
@@ -32,7 +32,8 @@
   "changelog": {
    "1.3": "consolidation: required_spare (COOP-03), spares_catalog, life_support (MULTI-03), 11 pièces (conteneur + tech tree T4-T8), boiloff cryo",
    "1.1": "système d'avaries (durability/reliability/wear/failure_modes)",
-   "1.0": "catalogue initial"
+   "1.0": "catalogue initial",
+   "1.3.1": "geometry{height_m,radius_m} par pièce (contrat PartCatalogLoader du VAB)"
   }
  },
  "parts": [
@@ -68,7 +69,11 @@
      "type": "short_circuit",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 1.1,
+    "radius_m": 0.625
+   }
   },
   {
    "id": "pod_mk2",
@@ -102,7 +107,11 @@
      "type": "short_circuit",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 1.9,
+    "radius_m": 1.25
+   }
   },
   {
    "id": "probe_core",
@@ -141,7 +150,11 @@
      "type": "short_circuit",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.35,
+    "radius_m": 0.31
+   }
   },
   {
    "id": "tank_xs",
@@ -174,7 +187,11 @@
      "type": "tank_rupture",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.6,
+    "radius_m": 0.625
+   }
   },
   {
    "id": "tank_s",
@@ -207,7 +224,11 @@
      "type": "tank_rupture",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 1.9,
+    "radius_m": 0.625
+   }
   },
   {
    "id": "tank_s_long",
@@ -240,7 +261,11 @@
      "type": "tank_rupture",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 3.8,
+    "radius_m": 0.625
+   }
   },
   {
    "id": "tank_m",
@@ -273,7 +298,11 @@
      "type": "tank_rupture",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 4.6,
+    "radius_m": 1.25
+   }
   },
   {
    "id": "tank_l",
@@ -306,7 +335,11 @@
      "type": "tank_rupture",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 6.5,
+    "radius_m": 1.875
+   }
   },
   {
    "id": "engine_ant",
@@ -345,7 +378,11 @@
      "type": "fuel_leak",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.5,
+    "radius_m": 0.31
+   }
   },
   {
    "id": "engine_terrier",
@@ -388,7 +425,11 @@
      "type": "fuel_leak",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.95,
+    "radius_m": 0.55
+   }
   },
   {
    "id": "engine_swivel",
@@ -435,7 +476,11 @@
      "type": "fuel_leak",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 1.15,
+    "radius_m": 0.6
+   }
   },
   {
    "id": "engine_reliant",
@@ -478,7 +523,11 @@
      "type": "fuel_leak",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 1.15,
+    "radius_m": 0.6
+   }
   },
   {
    "id": "engine_mainsail",
@@ -525,7 +574,11 @@
      "type": "fuel_leak",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 1.9,
+    "radius_m": 1.2
+   }
   },
   {
    "id": "engine_vector_cluster",
@@ -572,7 +625,11 @@
      "type": "fuel_leak",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 2.0,
+    "radius_m": 1.875
+   }
   },
   {
    "id": "srb_hammer",
@@ -610,7 +667,11 @@
      "type": "srb_thrust_asym",
      "weight": 3
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 3.85,
+    "radius_m": 0.5
+   }
   },
   {
    "id": "srb_thumper",
@@ -648,7 +709,11 @@
      "type": "srb_thrust_asym",
      "weight": 3
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 5.45,
+    "radius_m": 0.5
+   }
   },
   {
    "id": "decoupler_s",
@@ -680,7 +745,11 @@
      "type": "premature_sep",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.2,
+    "radius_m": 0.66
+   }
   },
   {
    "id": "decoupler_m",
@@ -712,7 +781,11 @@
      "type": "premature_sep",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.3,
+    "radius_m": 1.3
+   }
   },
   {
    "id": "decoupler_radial",
@@ -743,7 +816,11 @@
      "type": "premature_sep",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.6,
+    "radius_m": 0.25
+   }
   },
   {
    "id": "adapter_m_s",
@@ -770,7 +847,11 @@
      "type": "structural_fatigue",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.9,
+    "radius_m": 1.25
+   }
   },
   {
    "id": "nose_cone_s",
@@ -797,7 +878,11 @@
      "type": "structural_fatigue",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 1.25,
+    "radius_m": 0.625
+   }
   },
   {
    "id": "fin_basic",
@@ -825,7 +910,11 @@
      "type": "structural_fatigue",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.7,
+    "radius_m": 0.5
+   }
   },
   {
    "id": "fin_control",
@@ -854,7 +943,11 @@
      "type": "actuator_jam",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.9,
+    "radius_m": 0.65
+   }
   },
   {
    "id": "fairing_m",
@@ -880,7 +973,11 @@
      "type": "decoupler_no_fire",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 3.2,
+    "radius_m": 1.25
+   }
   },
   {
    "id": "chute_mk16",
@@ -913,7 +1010,11 @@
      "type": "chute_torn",
      "weight": 2
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.52,
+    "radius_m": 0.31
+   }
   },
   {
    "id": "chute_radial",
@@ -946,7 +1047,11 @@
      "type": "chute_torn",
      "weight": 2
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.4,
+    "radius_m": 0.3
+   }
   },
   {
    "id": "heatshield_s",
@@ -974,7 +1079,11 @@
      "type": "structural_fatigue",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.22,
+    "radius_m": 0.66
+   }
   },
   {
    "id": "battery_s",
@@ -1005,7 +1114,11 @@
      "type": "capacity_degraded",
      "weight": 3
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.4,
+    "radius_m": 0.15
+   }
   },
   {
    "id": "solar_panel_1x6",
@@ -1037,7 +1150,11 @@
      "type": "short_circuit",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 2.2,
+    "radius_m": 0.18
+   }
   },
   {
    "id": "rcs_block",
@@ -1070,7 +1187,11 @@
      "type": "rcs_blocked",
      "weight": 3
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.16,
+    "radius_m": 0.15
+   }
   },
   {
    "id": "reaction_wheel_s",
@@ -1103,7 +1224,11 @@
      "type": "wheel_seized",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.25,
+    "radius_m": 0.625
+   }
   },
   {
    "id": "docking_port_s",
@@ -1131,7 +1256,11 @@
      "type": "docking_latch",
      "weight": 1
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 0.28,
+    "radius_m": 0.47
+   }
   },
   {
    "id": "landing_leg",
@@ -1163,7 +1292,11 @@
      "type": "leg_suspension",
      "weight": 2
     }
-   ]
+   ],
+   "geometry": {
+    "height_m": 1.0,
+    "radius_m": 0.18
+   }
   },
   {
    "id": "spare_container_s",
@@ -1190,7 +1323,11 @@
      "weight": 1
     }
    ],
-   "description": "Caisse à outils orbitale. 60 kg de spares, montage radial."
+   "description": "Caisse à outils orbitale. 60 kg de spares, montage radial.",
+   "geometry": {
+    "height_m": 0.5,
+    "radius_m": 0.3
+   }
   },
   {
    "id": "drill_s",
@@ -1221,7 +1358,11 @@
      "weight": 1
     }
    ],
-   "description": "Forage de surface. Nécessite g > 0.05 OU un ancrage."
+   "description": "Forage de surface. Nécessite g > 0.05 OU un ancrage.",
+   "geometry": {
+    "height_m": 0.8,
+    "radius_m": 0.15
+   }
   },
   {
    "id": "drill_m",
@@ -1252,7 +1393,11 @@
      "weight": 1
     }
    ],
-   "description": "Forage lourd. Micro-g: exige 2 points d'ancrage (SPEC-COOP hooks)."
+   "description": "Forage lourd. Micro-g: exige 2 points d'ancrage (SPEC-COOP hooks).",
+   "geometry": {
+    "height_m": 1.2,
+    "radius_m": 0.3
+   }
   },
   {
    "id": "cargo_bay_s",
@@ -1284,7 +1429,11 @@
      "weight": 1
     }
    ],
-   "description": "Cale à minerai. La trappe peut coincer, évidemment."
+   "description": "Cale à minerai. La trappe peut coincer, évidemment.",
+   "geometry": {
+    "height_m": 1.2,
+    "radius_m": 0.625
+   }
   },
   {
    "id": "cargo_bay_m",
@@ -1316,7 +1465,11 @@
      "weight": 1
     }
    ],
-   "description": "600 kg de cale. La rentrée avec ça plein est un sport."
+   "description": "600 kg de cale. La rentrée avec ça plein est un sport.",
+   "geometry": {
+    "height_m": 1.8,
+    "radius_m": 1.25
+   }
   },
   {
    "id": "scanner_orbital",
@@ -1349,7 +1502,11 @@
      "weight": 2
     }
    ],
-   "description": "Détecte anomalies (artefacts) et composition des astéroïdes. Bruit de localisation: ±(20-2*science) km."
+   "description": "Détecte anomalies (artefacts) et composition des astéroïdes. Bruit de localisation: ±(20-2*science) km.",
+   "geometry": {
+    "height_m": 0.4,
+    "radius_m": 0.2
+   }
   },
   {
    "id": "grappin",
@@ -1379,7 +1536,11 @@
      "weight": 2
     }
    ],
-   "description": "Capture astéroïdes et épaves sans port. Remorquage (SPEC-MULTI-03)."
+   "description": "Capture astéroïdes et épaves sans port. Remorquage (SPEC-MULTI-03).",
+   "geometry": {
+    "height_m": 0.6,
+    "radius_m": 0.625
+   }
   },
   {
    "id": "tank_cryo_m",
@@ -1416,7 +1577,11 @@
     "rate_units_per_h": 2.0,
     "suppressed_by": "radiator_s actif"
    },
-   "description": "Zéro boil-off si radiateurs actifs. Protège aussi la cryolite en soute adjacente."
+   "description": "Zéro boil-off si radiateurs actifs. Protège aussi la cryolite en soute adjacente.",
+   "geometry": {
+    "height_m": 4.8,
+    "radius_m": 1.25
+   }
   },
   {
    "id": "radiator_s",
@@ -1448,7 +1613,11 @@
      "weight": 1
     }
    ],
-   "description": "Déployable, fragile en atmosphère. Supprime le boil-off et garde la cryolite < 280 K."
+   "description": "Déployable, fragile en atmosphère. Supprime le boil-off et garde la cryolite < 280 K.",
+   "geometry": {
+    "height_m": 1.5,
+    "radius_m": 0.1
+   }
   },
   {
    "id": "engine_ant_x",
@@ -1483,7 +1652,11 @@
      "weight": 1
     }
    ],
-   "description": "Rétro-conception Précurseur. Isp 420, quasi infaillible. On ignore pourquoi il marche."
+   "description": "Rétro-conception Précurseur. Isp 420, quasi infaillible. On ignore pourquoi il marche.",
+   "geometry": {
+    "height_m": 0.5,
+    "radius_m": 0.31
+   }
   }
  ],
  "failure_modes_catalog": {
