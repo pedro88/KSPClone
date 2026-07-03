@@ -1,0 +1,15 @@
+name: validate-datapack
+on:
+  push:
+    paths: ['content/config/**', 'tools/validate_datapack.py']
+  pull_request:
+    paths: ['content/config/**', 'tools/validate_datapack.py']
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Cross-validate data pack
+        run: python tools/validate_datapack.py content/config
