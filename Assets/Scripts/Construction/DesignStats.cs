@@ -21,13 +21,18 @@ namespace KSPClone.Construction
         /// <summary>Mass-flow-weighted effective Isp (s) across all engines; 0 if none.</summary>
         public double EffectiveIspS { get; }
 
-        public DesignStats(int partCount, double dryMassKg, double propellantKg, double thrustN, double effectiveIspS)
+        /// <summary>Sum of part catalog prices (funds).</summary>
+        public double TotalCostFunds { get; }
+
+        public DesignStats(int partCount, double dryMassKg, double propellantKg, double thrustN, double effectiveIspS,
+                           double totalCostFunds = 0.0)
         {
             PartCount = partCount;
             DryMassKg = dryMassKg;
             PropellantKg = propellantKg;
             ThrustN = thrustN;
             EffectiveIspS = effectiveIspS;
+            TotalCostFunds = totalCostFunds;
         }
 
         public double WetMassKg => DryMassKg + PropellantKg;
@@ -44,12 +49,13 @@ namespace KSPClone.Construction
         public static DesignStats Compute(PartTree tree, PartCatalog catalog)
         {
             int count = 0;
-            double dry = 0, prop = 0, thrust = 0, flow = 0;
+            double dry = 0, prop = 0, thrust = 0, flow = 0, cost = 0;
             foreach (var id in tree.Subtree(tree.Root))
             {
                 count++;
                 if (!tree.TryGet(id, out var node) || !catalog.TryGet(node.PartType, out var type)) continue;
                 dry += type.DryMassKg;
+                cost += type.CostFunds;
                 prop += type.PropellantKg;
                 if (type.IsEngine)
                 {
@@ -58,7 +64,7 @@ namespace KSPClone.Construction
                 }
             }
             double ispEff = flow > 0.0 ? thrust / flow : 0.0;
-            return new DesignStats(count, dry, prop, thrust, ispEff);
+            return new DesignStats(count, dry, prop, thrust, ispEff, cost);
         }
     }
 }

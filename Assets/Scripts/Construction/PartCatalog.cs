@@ -44,13 +44,29 @@ namespace KSPClone.Construction
         public double HeightM { get; }
         public double RadiusM { get; }
 
+        /// <summary>Content category ("engine", "fuel_tank", ...) — drives presentation + staging.</summary>
+        public string Category { get; }
+        /// <summary>True for parts that mark a stage boundary (decouplers). Used by <see cref="StagedStats"/>.</summary>
+        public bool IsStageSeparator { get; }
+
+        /// <summary>Catalog price (funds); 0 when priceless (Precursor tech).</summary>
+        public double CostFunds { get; }
+        /// <summary>Impact tolerance (m/s) — shown in the part tooltip/stats panel.</summary>
+        public double CrashToleranceMs { get; }
+
         public PartType(
             PartTypeId id, double dryMassKg,
             IReadOnlyList<AttachPoint>? attachPoints = null,
             string? displayName = null,
             double engineThrustN = 0.0, double engineIspS = 0.0, double propellantKg = 0.0,
-            double heightM = 1.0, double radiusM = 0.6)
+            double heightM = 1.0, double radiusM = 0.6,
+            string category = "unknown", bool isStageSeparator = false,
+            double costFunds = 0.0, double crashToleranceMs = 0.0)
         {
+            Category = category;
+            IsStageSeparator = isStageSeparator;
+            CostFunds = costFunds;
+            CrashToleranceMs = crashToleranceMs;
             Id = id;
             DisplayName = displayName ?? id.Value;
             DryMassKg = dryMassKg;

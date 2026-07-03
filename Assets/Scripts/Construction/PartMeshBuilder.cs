@@ -38,6 +38,7 @@ namespace KSPClone.Construction
         }
 
         private const int Segments = 24;
+        private static readonly double Sqrt2 = Math.Sqrt(2.0);
 
         public static MeshData Build(PartType type)
         {
@@ -64,9 +65,11 @@ namespace KSPClone.Construction
                                     : Lathe(TankProfile(r, h)),
                 "thermal"    => Box(r * 2.0, h, r * 0.4),
                 "electrical" or "control" or "science" or "utility"
-                             => id == "solar_panel_1x6" || id == "radiator_s"
-                                    ? Box(r * 2.0, h, r * 0.4)
-                                    : Box(r * 2.0, h, r * 2.0),
+                             => id == "solar_panel_1x6"
+                                    ? Box(r * 2.0, h, r * 0.4)                       // flat panel: width is the envelope
+                                    : id is "reaction_wheel_s" or "docking_port_s" or "grappin" or "landing_leg"
+                                        ? Lathe(CylinderProfile(r, h))               // round by nature
+                                        : Box(r * Sqrt2, h, r * Sqrt2),              // boxes inscribed in the radius
                 _            => Lathe(CylinderProfile(r, h)),
             };
         }
