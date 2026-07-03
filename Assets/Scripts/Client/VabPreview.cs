@@ -86,15 +86,14 @@ namespace KSPClone.Client
             foreach (var p in PartLayout.Compute(tree, catalog))
             {
                 // Part body.
-                var body = GameObject.CreatePrimitive(PartVisuals.Shape(p.PartType));
-                body.name = $"VabPart_{p.PartType}";
+                // Procedural lathe mesh at real content scale (PartMeshBuilder) —
+                // no primitive scale hack; PartVisuals.Shape stays as fallback vocab.
+                var body = ProceduralPartVisuals.CreatePartObject(p.PartType);
                 var col = PartVisuals.Color(p.PartType);
                 if (vab.Selected.Equals(p.Node)) col = Color.Lerp(col, Color.yellow, 0.55f);
                 body.GetComponent<Renderer>().material.color = col;
                 body.transform.SetParent(_anchor!.transform, false);
                 body.transform.localPosition = new Vector3(0f, (float)p.CenterY, 0f);
-                float dia = (float)(p.RadiusM * 2.0);
-                body.transform.localScale = new Vector3(dia, (float)(p.HeightM / 2.0), dia);
                 body.AddComponent<VabPartTag>().Node = p.Node;
                 _rig.Add(body);
 
