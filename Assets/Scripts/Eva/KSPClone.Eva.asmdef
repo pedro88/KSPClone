@@ -1,0 +1,14 @@
+{
+    "name": "KSPClone.Eva",
+    "rootNamespace": "KSPClone.Eva",
+    "references": ["KSPClone.SimCore", "KSPClone.Terrain"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
