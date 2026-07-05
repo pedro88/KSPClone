@@ -88,6 +88,10 @@ namespace KSPClone.Client
         {
             Peer?.Poll();
             if (Input.GetKeyDown(KeyCode.B)) VabOpen = !VabOpen;
+            // Design-time and flight-time are separate (Constitution Art. 7):
+            // while the VAB screen is up, swallow pilot input so build keys
+            // (WASD/Q/E/throttle) don't fly the vessel behind the editor.
+            if (VabOpen) return;
             if (Flight.ControlledVesselId is null) return;
 
             // Analog throttle (KSP-style): Shift ramps up, Ctrl down, X cuts to

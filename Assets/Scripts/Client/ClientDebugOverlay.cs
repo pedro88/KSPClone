@@ -35,6 +35,12 @@ namespace KSPClone.Client
             var peer = _client != null ? _client.Peer : null;
             if (peer == null) return;
 
+            // VAB is a separate screen (Constitution Art. 7: design-time ≠
+            // flight-time). While it's open it takes over: draw only the editor,
+            // suppress the flight HUD (nav/observer/command/controls) so there's
+            // no parasitic flight info bleeding through the build view.
+            if (_client.VabOpen) { DrawVab(); return; }
+
             // Nav readout for the controlled vessel (predicted state). "Up" is
             // radial from the parent body's centre, not from the world origin —
             // on a surface launch the body is ~1 AU from the Sun, so origin-radial
@@ -130,8 +136,6 @@ namespace KSPClone.Client
             GUILayout.Label("Earth globe   = straight down — right-drag to look back");
             GUILayout.Label("B : open/close the VAB (build + launch)");
             GUILayout.EndArea();
-
-            if (_client.VabOpen) DrawVab();
         }
 
         // Collaborative VAB (M3): browse the shared Design, add/remove/move parts,
@@ -139,9 +143,19 @@ namespace KSPClone.Client
         private void DrawVab()
         {
             var vab = _client != null ? _client.Vab : null;
-            // Left column (the 3D preview floats on the right; see VabPreview).
-            GUILayout.BeginArea(new Rect(10, 30, 380, Screen.height - 70), GUI.skin.box);
-            GUILayout.Label("== VAB — Demo Rocket (B to close) ==");
+
+            // Dedicated-screen header spanning the top — reads as its own view,
+            // not an overlay on the flight HUD.
+            GUILayout.BeginArea(new Rect(0, 0, Screen.width, 26), GUI.skin.box);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("  VEHICLE ASSEMBLY BUILDING");
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("[B] close — return to flight   ");
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+
+            // Left column editor (the live 3D preview floats on the right; see VabPreview).
+            GUILayout.BeginArea(new Rect(10, 34, 380, Screen.height - 44), GUI.skin.box);
             GUILayout.Label("arm a part, click a green marker on the right to attach");
             if (vab == null || !vab.Ready)
             {
