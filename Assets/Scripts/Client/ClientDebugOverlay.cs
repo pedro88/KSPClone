@@ -26,6 +26,8 @@ namespace KSPClone.Client
         // We freeze the launch vertical (up0) and pad altitude here and measure
         // climb along that instead — stable for the demo (ADR-0018 approximation).
         private Vector2 _vabScroll;
+        private bool _hidOthers;
+        private readonly System.Collections.Generic.List<MonoBehaviour> _hiddenOverlays = new();
         private Vector3d? _spawn;
         private Vector3d _up0 = new(0, 1, 0);
         private double _spawnAltAsl;
@@ -37,9 +39,16 @@ namespace KSPClone.Client
 
             // VAB is a separate screen (Constitution Art. 7: design-time ≠
             // flight-time). While it's open it takes over: draw only the editor,
-            // suppress the flight HUD (nav/observer/command/controls) so there's
-            // no parasitic flight info bleeding through the build view.
-            if (_client.VabOpen) { DrawVab(); return; }
+            // suppress this client's flight HUD (nav/observer/command/controls)
+            // AND any sibling debug overlay (e.g. the server HUD, which shares
+            // the scene in editor host mode and sits top-left under the panel).
+            if (_client.VabOpen)
+            {
+                if (!_hidOthers) { SetSiblingOverlays(false); _hidOthers = true; }
+                DrawVab();
+                return;
+            }
+            if (_hidOthers) { SetSiblingOverlays(true); _hidOthers = false; }
 
             // Nav readout for the controlled vessel (predicted state). "Up" is
             // radial from the parent body's centre, not from the world origin —
@@ -136,6 +145,32 @@ namespace KSPClone.Client
             GUILayout.Label("Earth globe   = straight down — right-drag to look back");
             GUILayout.Label("B : open/close the VAB (build + launch)");
             GUILayout.EndArea();
+        }
+
+        // Hide/restore sibling debug-overlay HUDs while the VAB owns the screen.
+        // Matched by convention (type name ends with "DebugOverlay") so we don't
+        // reference the Server assembly. Only re-enables the ones we disabled.
+        private void SetSiblingOverlays(bool visible)
+        {
+            if (!visible)
+            {
+                _hiddenOverlays.Clear();
+                foreach (var mb in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+                {
+                    if (mb == this || mb == null || !mb.enabled) continue;
+                    if (mb.GetType().Name.EndsWith("DebugOverlay"))
+                    {
+                        mb.enabled = false;
+                        _hiddenOverlays.Add(mb);
+                    }
+                }
+            }
+            else
+            {
+                foreach (var mb in _hiddenOverlays)
+                    if (mb != null) mb.enabled = true;
+                _hiddenOverlays.Clear();
+            }
         }
 
         // Collaborative VAB (M3): browse the shared Design, add/remove/move parts,
