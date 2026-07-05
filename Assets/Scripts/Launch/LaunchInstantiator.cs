@@ -41,7 +41,8 @@ namespace KSPClone.Launch
         /// </summary>
         public static LaunchResult Launch(
             Design design, PartCatalog catalog, Orbit spawnOrbit,
-            SimWorld world, VesselMassRegistry masses, VesselEngineRegistry engines = null)
+            SimWorld world, VesselMassRegistry masses, VesselEngineRegistry engines = null,
+            VesselStagingRegistry staging = null)
         {
             if (design is null) throw new ArgumentNullException(nameof(design));
             if (world is null) throw new ArgumentNullException(nameof(world));
@@ -49,11 +50,13 @@ namespace KSPClone.Launch
             // Immutable snapshot so concurrent edits can't mutate this instantiation.
             var snapshot = design.Tree.Clone();
 
-            // Pass 1: aggregate mass (dry + propellant), count parts, list engine types + pool.
+            // Pass 1: aggregate mass (dry + propellant), count parts, list engine
+            // nodes + pool. Keep node identity so the staging plan can route each
+            // engine to the stage it leaves with.
             double totalMass = 0.0;
             double propellantPool = 0.0;
             int partCount = 0;
-            var engineTypes = new System.Collections.Generic.List<PartType>();
+            var engineNodes = new System.Collections.Generic.List<(NodeId nodeId, PartType type)>();
             foreach (var nodeId in snapshot.Subtree(snapshot.Root))
             {
                 partCount++;
@@ -61,7 +64,7 @@ namespace KSPClone.Launch
                     continue;
                 totalMass += type.DryMassKg + type.PropellantKg;
                 propellantPool += type.PropellantKg;
-                if (type.IsEngine) engineTypes.Add(type);
+                if (type.IsEngine) engineNodes.Add((nodeId, type));
             }
 
             // Pass 2: build engine modules, splitting the shared propellant pool
@@ -69,12 +72,17 @@ namespace KSPClone.Launch
             // thrust along the vessel +Y (matches the seed craft + the +Y-up
             // render/attitude convention, ADR-0019), mounted just below the CoM.
             var engineModules = new System.Collections.Generic.List<EngineModule>();
-            double perEngineProp = engineTypes.Count > 0 ? propellantPool / engineTypes.Count : 0.0;
-            foreach (var type in engineTypes)
-                engineModules.Add(new EngineModule(
+            var engineByNode = new System.Collections.Generic.Dictionary<NodeId, EngineModule>();
+            double perEngineProp = engineNodes.Count > 0 ? propellantPool / engineNodes.Count : 0.0;
+            foreach (var (nodeId, type) in engineNodes)
+            {
+                var module = new EngineModule(
                     name: type.Id.Value, thrustNewtons: type.EngineThrustN, ispSeconds: type.EngineIspS,
                     mountLocal: new Vector3d(0, -2, 0), thrustDirLocal: new Vector3d(0, 1, 0),
-                    propellantKg: perEngineProp));
+                    propellantKg: perEngineProp);
+                engineModules.Add(module);
+                engineByNode[nodeId] = module;
+            }
 
             var vessel = new Vessel(VesselId.New(), spawnOrbit);
             world.RegisterVessel(vessel);
@@ -85,6 +93,12 @@ namespace KSPClone.Launch
             masses?.Set(vessel.Id, new RigidVesselMass(m, m, m, m));
             if (engines != null && engineModules.Count > 0)
                 engines.Set(vessel.Id, engineModules);
+
+            // Staging plan derived from the decoupler layout (PHYS-8).
+            if (staging != null)
+                staging.Set(vessel.Id, StagingPlanBuilder.Build(
+                    snapshot, catalog,
+                    n => engineByNode.TryGetValue(n, out var em) ? em : null));
 
             return new LaunchResult(vessel, partCount, totalMass, engineModules.Count);
         }

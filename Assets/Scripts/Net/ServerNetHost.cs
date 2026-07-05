@@ -87,6 +87,9 @@ namespace KSPClone.Net
                 case ClientCommandType.OccupyStation:
                     _sim.OccupyStation(pid, cmd.VesselId, cmd.Station);
                     break;
+                case ClientCommandType.Stage:
+                    _sim.RequestStage(pid, cmd.VesselId);
+                    break;
             }
         }
 

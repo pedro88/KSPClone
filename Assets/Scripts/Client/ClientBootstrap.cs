@@ -96,6 +96,10 @@ namespace KSPClone.Client
             if (VabOpen) return;
             if (Flight.ControlledVesselId is null) return;
 
+            // Space fires the next stage (PHYS-8). Server checks Engineer authority;
+            // in the solo demo the pilot covers the vacant Engineer console.
+            if (Input.GetKeyDown(KeyCode.Space)) Peer.Stage(Flight.ControlledVesselId.Value);
+
             // Analog throttle (KSP-style): Shift ramps up, Ctrl down, X cuts to
             // zero, Z jumps to full. Persists between frames so you can set a
             // partial burn instead of the old all-or-nothing hold.

@@ -101,7 +101,7 @@ namespace KSPClone.Net
                 seed.LongitudeOfAscendingNode, seed.ArgumentOfPeriapsis, seed.MeanAnomalyAtEpoch,
                 _sim.World.Clock.GameTimeSeconds, seed.ParentBody);
 
-            var result = LaunchInstantiator.Launch(design, _catalog, orbit, _sim.World, _sim.Masses, _sim.Engines);
+            var result = LaunchInstantiator.Launch(design, _catalog, orbit, _sim.World, _sim.Masses, _sim.Engines, _sim.StagingPlans);
             // Tell the launcher which vessel to take control of; occupying its
             // Pilot promotes it and it settles on the M2.5 pad.
             _sendToPlayer(player, DesignWireCodec.EncodeLaunched(

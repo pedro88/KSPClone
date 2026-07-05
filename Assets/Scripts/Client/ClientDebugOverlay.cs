@@ -136,6 +136,7 @@ namespace KSPClone.Client
             GUILayout.Label("W / S : pitch");
             GUILayout.Label("A / D : yaw");
             GUILayout.Label("Q / E : roll");
+            GUILayout.Label("Space : stage / decouple");
             GUILayout.Label("Right-drag : orbit camera   Wheel : zoom");
             GUILayout.Space(6);
             GUILayout.Label("cyan capsule  = your vessel");

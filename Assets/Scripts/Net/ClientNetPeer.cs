@@ -67,6 +67,10 @@ namespace KSPClone.Net
         public void OccupyStation(VesselId vesselId, Station station) =>
             _transport.Send(WireCodec.EncodeClientCommand(ClientCommand.OccupyStation(vesselId, station)));
 
+        /// <summary>Ask the server to fire the next stage (PHYS-8). Server checks Engineer authority.</summary>
+        public void Stage(VesselId vesselId) =>
+            _transport.Send(WireCodec.EncodeClientCommand(ClientCommand.Stage(vesselId)));
+
         /// <summary>Send a pilot input on the same channel as state (NET-1/NET-2).</summary>
         public void SendPilotInput(PilotInputMessage input) =>
             _transport.Send(WireCodec.EncodePilotInput(input));

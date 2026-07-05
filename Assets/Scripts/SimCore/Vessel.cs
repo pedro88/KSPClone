@@ -87,6 +87,13 @@ namespace KSPClone.SimCore
         public Vector3d AttitudeCommand { get; set; }
 
         /// <summary>
+        /// Number of stages already fired on this vessel (PHYS-8). Indexes into
+        /// the vessel's <see cref="StagingPlan"/>; the next staging command fires
+        /// <c>Steps[StageIndex]</c> and advances this. 0 at launch.
+        /// </summary>
+        public int StageIndex { get; set; }
+
+        /// <summary>
         /// True iff the vessel is propagated analytically (no bubble, no
         /// rigid body). Backwards-compatible read of
         /// <see cref="State"/>; kept as a property so every existing
