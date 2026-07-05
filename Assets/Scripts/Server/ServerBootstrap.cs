@@ -194,6 +194,12 @@ namespace KSPClone.Server
                 Sim.World, Sim.Bubbles, _bubbleHost, floatingOrigin, Sim.Engines, Sim.Masses);
             Sim.SetBubbleStepper(new BubbleIntegratorStepper(_integrator));
             _vesselBodies = new ServerVesselBodies(Sim, _bubbleHost);
+
+            // Surface the staging event (PHYS-8) so it's visible in the editor
+            // console — the split itself is engine-agnostic in StagingController.
+            Sim.Staging.VesselStaged += e => Debug.Log(
+                $"[server] staged {e.RemainingVesselId} → dropped {e.JettisonedMassKg / 1000.0:F2} t " +
+                $"as vessel {e.JettisonedVesselId} (remaining {e.RemainingMassKg / 1000.0:F2} t)");
         }
 
         // Arcade launch engine for the surface demo (see WireActivePhysics).

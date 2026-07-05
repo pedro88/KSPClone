@@ -55,7 +55,7 @@ namespace KSPClone.Construction
                 attachPoints: new[] { Ap("top", 0.4) }),
 
             new PartType(Decoupler, dryMassKg: 50, displayName: "TR-18A Stack Decoupler",
-                heightM: 0.3, radiusM: 0.625,
+                heightM: 0.3, radiusM: 0.625, category: "structural", isStageSeparator: true,
                 attachPoints: new[] { Ap("top", 0.15), Ap("bottom", -0.15) }),
 
             new PartType(NoseCone, dryMassKg: 30, displayName: "Aerodynamic Nose Cone",
