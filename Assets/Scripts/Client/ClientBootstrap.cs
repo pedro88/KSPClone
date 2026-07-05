@@ -64,6 +64,8 @@ namespace KSPClone.Client
         // its Pilot (promotes it; it settles on the M2.5 pad).
         private void OnDesignLaunched(DesignLaunchedMessage m)
         {
+            VabOpen = false;    // launching drops you into flight — close the build
+                                // screen so pilot input (and the thrust plume) live again
             _renderer?.Clear(); // re-pin the ground pad to the new craft
             Flight.Control(m.VesselId);
             Peer.OccupyStation(m.VesselId, Station.Pilot);
