@@ -270,7 +270,7 @@ namespace KSPClone.Terrain
         public static int MaxDepthFor(in TerrainParams p, double targetEdgeMeters = 4.0)
         {
             // patch cell edge ~ (π/2 · R / 2^d) / (GridSize-1)
-            double d = Math.Log2(Math.PI / 2.0 * p.RadiusM / ((PatchMeshBuilder.GridSize - 1) * targetEdgeMeters));
+            double d = Math.Log(Math.PI / 2.0 * p.RadiusM / ((PatchMeshBuilder.GridSize - 1) * targetEdgeMeters), 2.0);
             return Math.Max(0, (int)Math.Ceiling(d));
         }
 

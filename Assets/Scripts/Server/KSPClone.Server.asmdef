@@ -4,7 +4,8 @@
     "references": [
         "KSPClone.SimCore",
         "KSPClone.Net",
-        "KSPClone.Persistence"
+        "KSPClone.Persistence",
+        "KSPClone.Terrain"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

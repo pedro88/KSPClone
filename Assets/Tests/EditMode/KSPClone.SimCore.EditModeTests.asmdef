@@ -6,6 +6,9 @@
         "KSPClone.Net",
         "KSPClone.Construction",
         "KSPClone.Launch",
+        "KSPClone.Eva",
+        "KSPClone.Terrain",
+        "KSPClone.Navigation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

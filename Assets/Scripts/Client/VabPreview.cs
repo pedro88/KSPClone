@@ -88,7 +88,8 @@ namespace KSPClone.Client
                 // Part body.
                 // Procedural lathe mesh at real content scale (PartMeshBuilder) —
                 // no primitive scale hack; PartVisuals.Shape stays as fallback vocab.
-                var body = ProceduralPartVisuals.CreatePartObject(p.PartType);
+                catalog.TryGet(p.PartType, out var partType);
+                var body = ProceduralPartVisuals.CreatePartObject(partType);
                 var col = PartVisuals.Color(p.PartType);
                 if (vab.Selected.Equals(p.Node)) col = Color.Lerp(col, Color.yellow, 0.55f);
                 body.GetComponent<Renderer>().material.color = col;

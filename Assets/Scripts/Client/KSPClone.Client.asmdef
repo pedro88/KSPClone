@@ -4,7 +4,9 @@
     "references": [
         "KSPClone.SimCore",
         "KSPClone.Net",
-        "KSPClone.Construction"
+        "KSPClone.Construction",
+        "KSPClone.Navigation",
+        "KSPClone.Terrain"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
