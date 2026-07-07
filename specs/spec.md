@@ -64,6 +64,14 @@ IDs are stable. Tasks cite them. Terms in *italics* are defined in [CONTEXT.md](
 - **CREW-4** While a station is unoccupied, the system shall run its *automation fallback*.
 - **CREW-5** When an occupying player disconnects, the system shall vacate their station(s) to automation and reserve no seat.
 
+## NAV — navigation & maneuver planning
+
+- **NAV-1** The system shall let the *Navigator* station define, replace, or clear its vessel's *maneuver node*: a future *game-time* and an impulsive Δv in the vessel's prograde / normal / radial frame.
+- **NAV-2** The system shall hold each vessel's *maneuver node* as *authoritative state* owned by the Navigator (CREW-1); a client may request an edit but shall never author the node directly (a client-drafted node is a local preview until committed).
+- **NAV-3** The system shall compute a vessel's *planned trajectory* — the *patched-conics* path that applying its *maneuver node* to its current *orbit* produces — in closed form, without step integration (ORBIT-2).
+- **NAV-4** When a vessel's *maneuver node* changes, the system shall replicate it so every client renders the identical *planned trajectory* on the *map view*.
+- **NAV-5** The system shall register a vessel's *maneuver-node* time as a *POI* so an *on-rails warp* auto-limits to it (TIME-4).
+
 ## COMMS — signal & ground control
 
 - **COMMS-1** The system shall maintain each vessel's *link* status over the *CommNet*.

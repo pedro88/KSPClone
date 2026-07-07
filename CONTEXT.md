@@ -67,6 +67,15 @@ The position of a vessel relative to its current SOI body's centre — what the 
 **State vector**:
 A (position, velocity) pair in some frame. The Kepler propagator outputs a state vector in the parent frame; the StateVectorToOrbit inverse converts a state vector back to classical elements when re-parenting at an SOI crossing.
 
+**Maneuver node**:
+A planned impulsive burn on a vessel: a future game-time plus a Δv split into prograde / normal / radial-out components in the vessel's orbital frame. Owned by the **Navigator** station (authoritative server state); applying it to the current orbit yields the *planned trajectory*. Its time is a *POI*. Not an autopilot — it is a plan/target the crew flies; auto-execution is a later addition.
+
+**Planned trajectory**:
+The patched-conics path a vessel would follow after executing its *maneuver node*, computed in closed form from the post-burn orbit (across SOI boundaries). A prediction/preview surface, not authoritative future state.
+
+**Map view**:
+The client's off-flight orbital display: bodies' orbits, the active vessel's current orbit and *planned trajectory*, SOI-encounter markers, and the maneuver-node preview. A presentation of authoritative state (and client-local node drafts); holds no physics authority.
+
 ## Vessels & simulation
 
 **Warp-safe state**:
