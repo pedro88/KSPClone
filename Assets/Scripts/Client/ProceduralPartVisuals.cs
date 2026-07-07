@@ -36,7 +36,20 @@ namespace KSPClone.Client
         }
 
         private static Material? _baseMaterial;
-        private static Material BaseMaterial => _baseMaterial ??= new Material(Shader.Find("Standard"));
+        private static Material BaseMaterial
+        {
+            get
+            {
+                if (_baseMaterial != null) return _baseMaterial;
+                var m = new Material(Shader.Find("Standard"));
+                // Metal-panel look: moderately reflective, fairly smooth. Per-part
+                // tint still comes from Renderer.material.color (an instanced copy),
+                // so metallic/smoothness set here are shared across every part.
+                m.SetFloat("_Metallic", 0.65f);
+                m.SetFloat("_Glossiness", 0.45f);
+                return _baseMaterial = m;
+            }
+        }
 
         /// <summary>Builds a ready-to-parent preview GameObject for a part.</summary>
         public static GameObject CreatePartObject(PartType type)

@@ -37,7 +37,7 @@ namespace KSPClone.Construction
             public int VertexCount => Vertices.Length / 3;
         }
 
-        private const int Segments = 24;
+        private const int Segments = 32;
         private static readonly double Sqrt2 = Math.Sqrt(2.0);
 
         public static MeshData Build(PartType type)
@@ -86,13 +86,28 @@ namespace KSPClone.Construction
 
         private static (double r, double y)[] TankProfile(double r, double h)
         {
+            // Cylinder with chamfered end collars and a few raised band ribs down
+            // the body — reads as a segmented fuel tank rather than a bare tube.
             double rim = r * 0.04, b = -h / 2, t = h / 2;
-            return new[]
+            double bodyB = b + h * 0.07, bodyT = t - h * 0.07;
+            var pts = new List<(double, double)>
             {
-                (0.0, b), (r - rim, b), (r, b + rim), (r, b + h*0.06),
-                (r*0.97, b + h*0.08), (r*0.97, t - h*0.08),
-                (r, t - h*0.06), (r, t - rim), (r - rim, t), (0.0, t),
+                (0.0, b), (r - rim, b), (r, b + rim), (r, bodyB),
             };
+            const int ribs = 4;
+            double rr = h * 0.006;                 // half-height of each rib
+            for (int i = 1; i < ribs; i++)
+            {
+                double y = bodyB + (bodyT - bodyB) * i / ribs;
+                pts.Add((r * 0.965, y - rr));      // recessed body
+                pts.Add((r,          y));          // raised band
+                pts.Add((r * 0.965, y + rr));
+            }
+            pts.Add((r, bodyT));
+            pts.Add((r, t - rim));
+            pts.Add((r - rim, t));
+            pts.Add((0.0, t));
+            return pts.ToArray();
         }
 
         private static (double r, double y)[] EngineBellProfile(double r, double h)
@@ -135,16 +150,20 @@ namespace KSPClone.Construction
             double b = -h / 2, t = h / 2;
             return new[]
             {
-                (0.0, b), (r, b), (r, b + h*0.12), (r*0.48, t - h*0.1), (r*0.30, t), (0.0, t),
+                (0.0, b), (r, b), (r, b + h*0.10), (r*0.92, b + h*0.22),  // base + heat-shield shoulder
+                (r*0.55, t - h*0.12), (r*0.34, t - h*0.02),              // tapered body to the neck
+                (r*0.30, t), (0.0, t),
             };
         }
 
         private static (double r, double y)[] OgiveProfile(double r, double h)
         {
+            // Denser sampling of the ogive curve so the nose reads smooth, not faceted.
             double b = -h / 2;
             return new[]
             {
-                (0.0, b), (r, b), (r*0.88, b + h*0.24), (r*0.55, b + h*0.62), (r*0.2, b + h*0.9), (0.0, h/2),
+                (0.0, b), (r, b), (r*0.95, b + h*0.15), (r*0.82, b + h*0.35),
+                (r*0.62, b + h*0.58), (r*0.38, b + h*0.78), (r*0.16, b + h*0.93), (0.0, h/2),
             };
         }
 

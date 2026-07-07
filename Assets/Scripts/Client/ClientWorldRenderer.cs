@@ -27,6 +27,9 @@ namespace KSPClone.Client
         private VesselId? _craftVessel;
         private readonly List<GameObject> _craftRig = new();
         private bool _craftBuilt;
+        // Resolves PartTypeId -> full PartType so the craft renders with the same
+        // procedural lathe meshes as the VAB (PartMeshBuilder), not raw primitives.
+        private readonly PartCatalog _craftCatalog = StockParts.Catalog();
 
         // Orbit camera: hold right mouse to swing around the controlled vessel,
         // scroll to zoom. Always looks at the craft. Seeded to a slight
@@ -371,14 +374,26 @@ namespace KSPClone.Client
 
             foreach (var p in _craftParts!)
             {
-                var go = GameObject.CreatePrimitive(PartVisuals.Shape(p.PartType));
+                // Prefer the procedural lathe mesh (already at real content-metre
+                // scale — no scale hack). Fall back to a scaled primitive only if
+                // the part type is unknown to the catalog.
+                GameObject go;
+                if (_craftCatalog.TryGet(p.PartType, out var partType) && partType != null)
+                {
+                    go = ProceduralPartVisuals.CreatePartObject(partType);
+                }
+                else
+                {
+                    go = GameObject.CreatePrimitive(PartVisuals.Shape(p.PartType));
+                    float diameter = (float)(p.RadiusM * 2.0);
+                    go.transform.localScale = new Vector3(diameter, (float)(p.HeightM / 2.0), diameter);
+                }
                 go.name = $"Part_{p.PartType}";
-                Object.Destroy(go.GetComponent<Collider>()); // presentation only
+                var col = go.GetComponent<Collider>();
+                if (col != null) Object.Destroy(col); // presentation only
                 go.GetComponent<Renderer>().material.color = PartVisuals.Color(p.PartType);
                 go.transform.SetParent(parent.transform, worldPositionStays: false);
                 go.transform.localPosition = new Vector3(0f, (float)p.CenterY, 0f);
-                float diameter = (float)(p.RadiusM * 2.0);
-                go.transform.localScale = new Vector3(diameter, (float)(p.HeightM / 2.0), diameter);
                 _craftRig.Add(go);
             }
             _craftBuilt = true;

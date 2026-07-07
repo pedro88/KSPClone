@@ -35,23 +35,23 @@ namespace KSPClone.Construction
         public static PartCatalog Catalog() => new(new[]
         {
             new PartType(Mk1Pod, dryMassKg: 840, displayName: "Mk1 Command Pod",
-                heightM: 1.1, radiusM: 0.625,
+                heightM: 1.1, radiusM: 0.625, category: "command",
                 attachPoints: new[] { Ap("bottom", -0.55), Ap("top", 0.55) }),
 
             new PartType(FlT400, dryMassKg: 250, propellantKg: 2000, displayName: "FL-T400 Fuel Tank",
-                heightM: 1.9, radiusM: 0.625,
+                heightM: 1.9, radiusM: 0.625, category: "fuel_tank",
                 attachPoints: new[] { Ap("top", 0.95), Ap("bottom", -0.95) }),
 
             new PartType(FlT800, dryMassKg: 500, propellantKg: 4000, displayName: "FL-T800 Fuel Tank",
-                heightM: 3.75, radiusM: 0.625,
+                heightM: 3.75, radiusM: 0.625, category: "fuel_tank",
                 attachPoints: new[] { Ap("top", 1.875), Ap("bottom", -1.875) }),
 
             new PartType(Swivel, dryMassKg: 1500, engineThrustN: 215_000, engineIspS: 320,
-                displayName: "LV-T45 'Swivel' Engine", heightM: 1.5, radiusM: 0.625,
+                displayName: "LV-T45 'Swivel' Engine", heightM: 1.5, radiusM: 0.625, category: "engine",
                 attachPoints: new[] { Ap("top", 0.75) }),
 
             new PartType(Terrier, dryMassKg: 500, engineThrustN: 60_000, engineIspS: 345,
-                displayName: "LV-909 'Terrier' Engine", heightM: 0.8, radiusM: 0.55,
+                displayName: "LV-909 'Terrier' Engine", heightM: 0.8, radiusM: 0.55, category: "engine",
                 attachPoints: new[] { Ap("top", 0.4) }),
 
             new PartType(Decoupler, dryMassKg: 50, displayName: "TR-18A Stack Decoupler",
@@ -59,7 +59,7 @@ namespace KSPClone.Construction
                 attachPoints: new[] { Ap("top", 0.15), Ap("bottom", -0.15) }),
 
             new PartType(NoseCone, dryMassKg: 30, displayName: "Aerodynamic Nose Cone",
-                heightM: 1.0, radiusM: 0.625,
+                heightM: 1.0, radiusM: 0.625, category: "aero",
                 attachPoints: new[] { Ap("bottom", -0.5) }),
         });
     }
