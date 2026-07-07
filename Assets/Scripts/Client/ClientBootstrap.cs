@@ -54,6 +54,7 @@ namespace KSPClone.Client
         private Camera _mapCamera;
         private Camera _flightCamera;
         private float _mapFeedTimer;
+        private readonly ClientNavModel _nav = new(); // maneuver-node draft (M6-T06)
 
         // Start (not Awake): if the server lives in the same scene, its Awake
         // has already started the listener by the time we connect here.
@@ -201,7 +202,10 @@ namespace KSPClone.Client
                     vesselOrbit = hv.Orbit;
                     focus = hv.Orbit.ParentBody;
                 }
-                if (Peer.TryGetManeuverNode(id, out var n)) node = n;
+                // A local draft (being edited) previews over the replicated node
+                // until it is committed (Art. 7 / NAV-2).
+                if (_nav.HasDraft) node = _nav.Build(Flight.ServerGameTime);
+                else if (Peer.TryGetManeuverNode(id, out var n)) node = n;
             }
 
             double soi = _seedBodies.TryGet(focus, out var b) ? b.SoiRadius : 1e9;
@@ -210,6 +214,67 @@ namespace KSPClone.Client
             _map.SetFocus(focus);
             _map.SetVesselOrbit(vesselOrbit);
             _map.SetManeuverNode(node);
+        }
+
+        // Node editor overlay (M6-T06). Shown only while the map is open. The
+        // draft is client-local (Art. 7); Commit sends it to the server, which
+        // enforces the Navigator gate (NAV-2) and replicates the accepted node
+        // back. Committing requires the Navigator seat — a solo player can take
+        // it here, plan, then re-take Pilot to fly the burn (CREW-2 hot-swap).
+        private void OnGUI()
+        {
+            if (!MapOpen || Flight.ControlledVesselId is not VesselId id) return;
+
+            const float w = 260f;
+            GUILayout.BeginArea(new Rect(12, 12, w, 320), GUI.skin.box);
+            GUILayout.Label("<b>MAP — Maneuver node</b>");
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Take Navigator")) Peer.OccupyStation(id, Station.Navigator);
+            if (GUILayout.Button("Take Pilot")) Peer.OccupyStation(id, Station.Pilot);
+            GUILayout.EndHorizontal();
+
+            double now = Flight.ServerGameTime;
+            GUILayout.Label($"T-{_nav.LeadSeconds:F0} s   Δv {_nav.TotalDvMps:F1} m/s");
+            GUILayout.Label($"prograde {_nav.ProgradeMps:F0}  normal {_nav.NormalMps:F0}  radial {_nav.RadialOutMps:F0}");
+
+            AxisRow("Prograde", d => _nav.Nudge(d, 0, 0, 0));
+            AxisRow("Normal", d => _nav.Nudge(0, d, 0, 0));
+            AxisRow("Radial", d => _nav.Nudge(0, 0, d, 0));
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Time", GUILayout.Width(70));
+            if (GUILayout.Button("-60s")) _nav.Nudge(0, 0, 0, -60);
+            if (GUILayout.Button("+60s")) _nav.Nudge(0, 0, 0, 60);
+            if (GUILayout.Button("+600s")) _nav.Nudge(0, 0, 0, 600);
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(6);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("COMMIT") && _nav.HasDraft)
+                Peer.SetManeuverNode(id, _nav.Build(now));
+            if (GUILayout.Button("CLEAR"))
+            {
+                _nav.Clear();
+                Peer.SetManeuverNode(id, null); // clear the authoritative node too
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.Label("<i>M to close. Δv steps: ±10 / ±1 m/s.</i>");
+            GUILayout.EndArea();
+
+            // Live-preview the draft — once per frame (OnGUI fires several times).
+            if (Event.current.type == EventType.Repaint) FeedMap();
+        }
+
+        private void AxisRow(string label, System.Action<double> nudge)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(label, GUILayout.Width(70));
+            if (GUILayout.Button("-10")) nudge(-10);
+            if (GUILayout.Button("-1")) nudge(-1);
+            if (GUILayout.Button("+1")) nudge(1);
+            if (GUILayout.Button("+10")) nudge(10);
+            GUILayout.EndHorizontal();
         }
 
         private void LateUpdate()
