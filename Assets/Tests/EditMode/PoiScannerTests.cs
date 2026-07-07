@@ -82,5 +82,34 @@ namespace KSPClone.SimCore.Tests
             Assert.AreEqual(0, count, "Low circular orbit + active vessel should register no POIs in 1 day.");
             Assert.AreEqual(0, pois.All.Count);
         }
+
+        [Test]
+        public void RescanAll_RegistersManeuverNodePoi_ClearedWhenNodeRemoved()
+        {
+            // Low circular orbit contributes no SOI POI, so the only POI is the
+            // maneuver node — the warp auto-limit will stop on it (NAV-5, TIME-4).
+            var reg = EarthMoon();
+            var world = new SimWorld(reg);
+            var v = new Vessel(VesselId.New(),
+                new Orbit(6_671_000.0, 0.0, 0, 0, 0, 0, 0, CelestialBodyId.Planet))
+            {
+                ManeuverNode = new ManeuverNode(3600.0, progradeMps: 50.0),
+            };
+            world.RegisterVessel(v);
+
+            var pois = new PoiRegistry();
+            var scanner = new PoiScanner(world, reg, pois, lookAheadSeconds: 86400.0);
+
+            Assert.AreEqual(1, scanner.RescanAll());
+            var e = pois.EarliestAfter(0.0);
+            Assert.IsTrue(e.HasValue);
+            Assert.AreEqual(PoiType.ManeuverNode, e!.Value.Type);
+            Assert.AreEqual(3600.0, e.Value.GameTime, 1e-9);
+
+            // Clearing the node drops its POI on the next rescan (registry rebuilt).
+            v.ManeuverNode = null;
+            Assert.AreEqual(0, scanner.RescanAll());
+            Assert.AreEqual(0, pois.All.Count);
+        }
     }
 }

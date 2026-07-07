@@ -37,11 +37,25 @@ namespace KSPClone.SimCore
             var count = 0;
             foreach (var v in _world.Vessels.Values)
             {
-                if (!v.OnRails) continue;
-                var next = SoiScanner.ScanNext(v, _bodies, now, _lookAheadSeconds);
-                if (next is Poi p)
+                if (v.OnRails)
                 {
-                    _pois.Add(p);
+                    var next = SoiScanner.ScanNext(v, _bodies, now, _lookAheadSeconds);
+                    if (next is Poi p)
+                    {
+                        _pois.Add(p);
+                        count++;
+                    }
+                }
+
+                // A future maneuver node is a POI so the warp auto-limit stops on
+                // it (NAV-5, TIME-4). Registered for any vessel (a node can be set
+                // while active-physics too); clearing the node drops the POI on the
+                // next rescan since the registry is rebuilt each pass.
+                if (v.ManeuverNode is ManeuverNode node
+                    && node.GameTime > now && node.GameTime <= now + _lookAheadSeconds)
+                {
+                    _pois.Add(new Poi(PoiType.ManeuverNode, node.GameTime, v.Id,
+                        v.Orbit.ParentBody, v.Orbit.ParentBody));
                     count++;
                 }
             }
