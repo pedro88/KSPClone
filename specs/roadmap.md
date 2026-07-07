@@ -19,7 +19,7 @@ Updated as milestones land. Detailed ticket status lives in [GitHub issues](http
 - **M3 — Collaborative VAB: ✅ COMPLETE (code); runtime/DB validation pending.** On `feat/m3-collaborative-vab` (ADR-0020). T01–T08 landed: the engine-agnostic `KSPClone.Construction` assembly (asmdef references *nothing* — machine-checkable Art. 7) holds the part-tree model (`Design`/`PartNode`/`PartTree`/`PartCatalog`), the pure `PartTreeMutator` (add/remove/move + typed rejections), the server op-log (`DesignEditService` — arrival-order seq, server-assigned node ids, fold==tree invariant), editor sessions + ordered client `DesignReplica` + `DesignEditCoordinator` (two editors converge), and `SubtreeLockManager` (claim/deny/auto-release + `PreApplyGate` enforcement). `KSPClone.Net` adds the Design replication channel codec (msg tags 5–10); `KSPClone.Launch` (references SimCore **and** Construction — the sole meeting point) instantiates a Design→Vessel; `KSPClone.Persistence` adds `DesignStore` (relational write-through + restore). BUILD-1/2/3/4 implemented; SimCore/Construction/Net logic unit-tested in EditMode. **Transport now wired** (`ServerVabHost`/`ClientNetPeer`/`ClientVabModel`) with a **KSP-like stock-parts catalogue**, a **VAB UI** (press **B**), and **launch onto the M2.5 pad** (engines + wet mass built from parts; any craft promoted near the surface gets a ground pad). Pending: `DesignStore` write-through per op (persistence built, not wired) + in-editor validation of the full path (same staging as M1).
 - **M4 — Comms & ground control:** not started.
 - **M5 — Progression (Science mode):** not started.
-- **M6 — Navigation & maneuver planning:** in progress. Authoritative Navigator-owned *maneuver node* + closed-form *planned trajectory* + client *map view*. The math (`KSPClone.Navigation`: `TrajectoryPredictor`, `ManeuverNode.Apply`, `TransferPlanner`, `OrbitSampler`) and the renderer (`Client.MapViewRenderer`) already exist and are unit-tested; M6 makes the node authoritative, replicates it, and wires the dormant map. Interleavable (independent of M4 comms); blackout-gating the node/map (NodeCompute capability) is layered on later by M4-T40.
+- **M6 — Navigation & maneuver planning: ✅ COMPLETE (code); client map runtime-validation pending.** On `feat/m6-navigation` (branched from the M3 head). Authoritative Navigator-owned *maneuver node* + closed-form *planned trajectory* + client *map view*, built server→wire→client. SimCore: `ManeuverNode` (moved from `KSPClone.Navigation` so the authoritative `Vessel` holds it) + `Vessel.ManeuverNode` + `ServerSimulation.SubmitManeuverNode` (Navigator-gated, future-time only, sole author). Navigation: `NavigationService.PlannedTrajectory`. POI: the node time auto-limits warp (`PoiScanner`). Wire: `SetManeuverNode` request (tag 16) + node in the vessel snapshot; `ClientNetPeer.SetManeuverNode`/`TryGetManeuverNode`. Client: the dormant `MapViewRenderer` wired to a dedicated map camera (toggle **M**) + a `ClientNavModel` node editor (draft → preview → commit). NAV-1/2/3/4/5 implemented; SimCore/Net/Navigation logic unit-tested (EditMode 388/388, incl. codec round-trip + loopback set/refuse). Caveat: the client map (T05/T06 — MonoBehaviour camera/UI) is compile-validated only; map framing/zoom + the node-editor interaction await an in-editor run. Blackout-gating the node/map (NodeCompute capability) is layered on later by M4-T40.
 
 P-1 and P-4 are **resolved**: ADR-0012 + ADR-0013.
 
@@ -190,16 +190,16 @@ Open decisions remaining (gating specific slices) are tracked at the bottom of t
 **Interleavable** (independent of M4 comms). Detailed tickets in [tasks/M6.md](tasks/M6.md). Reuses existing tested math (`KSPClone.Navigation`) and the dormant `MapViewRenderer`.
 
 ### Slice 6.1 — Authoritative maneuver node (server)
-- [ ] T48 (M6-T01) — Maneuver-node data in SimCore + `Vessel.ManeuverNode` + Navigator-gated define/replace/clear → server stores the node, rejects a non-Navigator sender; `Navigation` reuses the moved type (NAV-1, NAV-2, CREW-1)
-- [ ] T49 (M6-T02) — Closed-form planned trajectory from the node → server computes the post-burn patched-conics segments via `TrajectoryPredictor` for the active node (NAV-3, ORBIT-2)
-- [ ] T50 (M6-T03) — Node time as a POI → an on-rails warp auto-limits to the maneuver-node time, never past it (NAV-5, TIME-4)
+- [x] T48 (M6-T01) — Maneuver-node data in SimCore + `Vessel.ManeuverNode` + Navigator-gated define/replace/clear → server stores the node, rejects a non-Navigator sender; `Navigation` reuses the moved type (NAV-1, NAV-2, CREW-1)
+- [x] T49 (M6-T02) — Closed-form planned trajectory from the node → server computes the post-burn patched-conics segments via `TrajectoryPredictor` for the active node (NAV-3, ORBIT-2)
+- [x] T50 (M6-T03) — Node time as a POI → an on-rails warp auto-limits to the maneuver-node time, never past it (NAV-5, TIME-4)
 
 ### Slice 6.2 — Replication (wire)
-- [ ] T51 (M6-T04) — Wire codec: client→server node-edit request + node in the vessel snapshot → lossless round-trip; server is sole author (NAV-4, NET-1)
+- [x] T51 (M6-T04) — Wire codec: client→server node-edit request + node in the vessel snapshot → lossless round-trip; server is sole author (NAV-4, NET-1)
 
 ### Slice 6.3 — Client map & node UI
-- [ ] T52 (M6-T05) — Wire `MapViewRenderer` + map toggle (**M**): draw bodies' orbits, the vessel's current orbit, and the replicated node's planned trajectory (NAV-4)
-- [ ] T53 (M6-T06) — Navigator node editor: draft a node (prograde/normal/radial + time) as a local preview, commit to the server; drafts stay client-local until committed (NAV-1, Art.7)
+- [x] T52 (M6-T05) — Wire `MapViewRenderer` + map toggle (**M**): draw bodies' orbits, the vessel's current orbit, and the replicated node's planned trajectory (NAV-4) *(compile-validated; visual tuning in-editor pending)*
+- [x] T53 (M6-T06) — Navigator node editor: draft a node (prograde/normal/radial + time) as a local preview, commit to the server; drafts stay client-local until committed (NAV-1, Art.7) *(compile-validated; interaction in-editor pending)*
 
 ---
 
