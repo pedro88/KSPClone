@@ -49,6 +49,11 @@ namespace KSPClone.Client
         public void SetVesselOrbit(Orbit? orbit) { _vesselOrbit = orbit; Redraw(); }
         public void SetManeuverNode(ManeuverNode? node) { _plannedNode = node; Redraw(); }
 
+        /// <summary>Map scale (world metres per Unity unit) and a redraw. Set by
+        /// the host to frame the focus body's neighbourhood (M6-T05).</summary>
+        public void SetScale(double metersPerUnitValue) { metersPerUnit = metersPerUnitValue; Redraw(); }
+        public double MetersPerUnit => metersPerUnit;
+
         private void Update()
         {
             _sinceRedraw += Time.deltaTime;

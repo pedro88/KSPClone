@@ -34,13 +34,26 @@ namespace KSPClone.Client
         private ClientNetPeer _peer;
         private ClientWorldRenderer _renderer;
         private CelestialSkyboxRenderer _skybox;
-        // Deterministic seed hierarchy, reconstructed once client-side
-        // (PERSIST-3). Bodies never change during a session, so we don't
-        // rebuild the registry every frame.
+        // Star-system bodies, loaded once client-side from the same content
+        // file the server boots on (StreamingAssets). Bodies never change
+        // during a session, so we don't rebuild the registry every frame.
+        // (Future: serialise the body set in the handshake instead of both
+        // sides reading the file — PERSIST-3.)
         private BodyRegistry _seedBodies;
+        private CelestialBodyId _starBody = CelestialBodyId.Root; // lit host of the system
         public BodyRegistry SeedBodies => _seedBodies; // read-only, for the nav HUD
         private float _lastThrottle;
         private Vector3 _lastAttitude;
+
+        // Map view (M6-T05): a dormant MapViewRenderer + a dedicated orthographic
+        // camera, toggled by M. The map is a read-only presentation of
+        // authoritative state (orbits + the replicated maneuver node); framing/
+        // zoom are first-cut and meant to be tuned in-editor.
+        public bool MapOpen { get; private set; }
+        private MapViewRenderer _map;
+        private Camera _mapCamera;
+        private Camera _flightCamera;
+        private float _mapFeedTimer;
 
         // Start (not Awake): if the server lives in the same scene, its Awake
         // has already started the listener by the time we connect here.
@@ -50,9 +63,12 @@ namespace KSPClone.Client
             Peer = new ClientNetPeer(_transport);
             Peer.HandshakeReceived += OnHandshake;
             Peer.SnapshotReceived += Flight.OnSnapshotBundle;
-            _renderer = new ClientWorldRenderer(Camera.main != null ? Camera.main.transform : null);
-            _skybox = new CelestialSkyboxRenderer(Camera.main != null ? Camera.main.transform : null);
-            _seedBodies = WorldSeed.CreateBodies();
+            _flightCamera = Camera.main;
+            _renderer = new ClientWorldRenderer(_flightCamera != null ? _flightCamera.transform : null);
+            _skybox = new CelestialSkyboxRenderer(_flightCamera != null ? _flightCamera.transform : null);
+            var system = StarSystemLoader.LoadFromFile(System.IO.Path.Combine(
+                Application.streamingAssetsPath, StarSystemLoader.ContentFileName));
+            _seedBodies = system.Registry;
             Vab = new ClientVabModel(Peer);
             _vabPreview = new VabPreview();
             Peer.DesignLaunchedReceived += OnDesignLaunched;
@@ -89,6 +105,19 @@ namespace KSPClone.Client
         private void Update()
         {
             Peer?.Poll();
+
+            // Map view (M6-T05): toggle with M. While open it is the screen —
+            // swallow pilot input (a node draft is a local preview until committed,
+            // Art. 7 / NAV-2). Re-feed a couple of times a second so a node another
+            // client commits shows up.
+            if (Input.GetKeyDown(KeyCode.M)) ToggleMap();
+            if (MapOpen)
+            {
+                _mapFeedTimer += Time.unscaledDeltaTime;
+                if (_mapFeedTimer >= 0.5f) { _mapFeedTimer = 0f; FeedMap(); }
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.B)) VabOpen = !VabOpen;
             // Design-time and flight-time are separate (Constitution Art. 7):
             // while the VAB screen is up, swallow pilot input so build keys
@@ -123,8 +152,69 @@ namespace KSPClone.Client
             if (msg.HasValue) Peer.SendPilotInput(msg.Value);
         }
 
+        // --- Map view (M6-T05) ---
+
+        private void ToggleMap()
+        {
+            MapOpen = !MapOpen;
+            EnsureMap();
+            _mapCamera.gameObject.SetActive(MapOpen);
+            if (_flightCamera != null) _flightCamera.enabled = !MapOpen;
+            if (MapOpen) { _mapFeedTimer = 0f; FeedMap(); }
+        }
+
+        private void EnsureMap()
+        {
+            if (_map != null) return;
+            var rig = new GameObject("MapView");
+            _map = rig.AddComponent<MapViewRenderer>();
+            _map.Bind(_seedBodies, () => Flight.ServerGameTime);
+
+            var camGo = new GameObject("MapCamera");
+            _mapCamera = camGo.AddComponent<Camera>();
+            _mapCamera.orthographic = true;
+            _mapCamera.orthographicSize = 6f;
+            _mapCamera.clearFlags = CameraClearFlags.SolidColor;
+            _mapCamera.backgroundColor = new Color(0.02f, 0.03f, 0.05f);
+            // Look down +Z at the map plane (orbits sit near the XY plane, i≈0).
+            _mapCamera.transform.position = new Vector3(0f, 0f, -1000f);
+            _mapCamera.transform.rotation = Quaternion.identity;
+            _mapCamera.nearClipPlane = 0.01f;
+            _mapCamera.farClipPlane = 5000f;
+            camGo.SetActive(false);
+        }
+
+        // Feed the map from authoritative state: focus the controlled vessel's
+        // SOI parent, draw its current orbit (from the handshake elements) and
+        // the replicated maneuver node. Scale frames the parent's SOI.
+        private void FeedMap()
+        {
+            if (_map == null) return;
+            var focus = _starBody;
+            Orbit? vesselOrbit = null;
+            ManeuverNode? node = null;
+
+            if (Flight.ControlledVesselId is VesselId id)
+            {
+                if (Peer.World.Vessels.TryGetValue(id, out var hv))
+                {
+                    vesselOrbit = hv.Orbit;
+                    focus = hv.Orbit.ParentBody;
+                }
+                if (Peer.TryGetManeuverNode(id, out var n)) node = n;
+            }
+
+            double soi = _seedBodies.TryGet(focus, out var b) ? b.SoiRadius : 1e9;
+            if (double.IsInfinity(soi) || soi > 1e20) soi = 5e9; // star focus fallback
+            _map.SetScale(soi / 4.0);
+            _map.SetFocus(focus);
+            _map.SetVesselOrbit(vesselOrbit);
+            _map.SetManeuverNode(node);
+        }
+
         private void LateUpdate()
         {
+            if (MapOpen) return; // map camera owns the screen; skip the flight scene
             _renderer?.Render(Flight, _lastThrottle, _lastAttitude);
             _vabPreview?.Tick(Camera.main, Vab, VabOpen); // live 3D VAB preview + mouse placement
             // Skybox rides the same float-local frame as the renderer; the
@@ -139,7 +229,7 @@ namespace KSPClone.Client
                 if (cam != null)
                 {
                     var pos = Flight.ControlledState.Position;
-                    var sunDir = _seedBodies.WorldPositionOf(CelestialBodyId.Sun, Flight.ServerGameTime)
+                    var sunDir = _seedBodies.WorldPositionOf(_starBody, Flight.ServerGameTime)
                                  - pos;
                     _skybox.Render(_seedBodies, pos, Flight.ServerGameTime, sunDir);
                 }
