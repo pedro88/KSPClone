@@ -56,6 +56,58 @@ namespace KSPClone.SimCore.Tests
         }
 
         [Test]
+        public void NavigatorSetsManeuverNode_ReplicatesInSnapshot()
+        {
+            var sim = NewSim();
+            var lb = new LoopbackTransport();
+            var host = new ServerNetHost(lb.Server, sim);
+            var client = new ClientNetPeer(lb.Client);
+
+            host.Poll(); client.Poll();
+
+            client.OccupyStation(WorldSeed.SeedVesselId, Station.Navigator);
+            host.Poll();
+            client.SetManeuverNode(WorldSeed.SeedVesselId, new ManeuverNode(1000.0, progradeMps: 90.0));
+            host.Poll();
+
+            // Server accepted it authoritatively (NAV-2).
+            Assert.IsTrue(sim.World.Vessels[WorldSeed.SeedVesselId].ManeuverNode.HasValue);
+
+            for (int i = 0; i < 30; i++) sim.Advance(SimScheduler.FixedDt);
+            client.Poll();
+
+            Assert.IsTrue(client.TryGetManeuverNode(WorldSeed.SeedVesselId, out var node),
+                "the authoritative node replicates back in the snapshot (NAV-4)");
+            Assert.AreEqual(1000.0, node.GameTime, 1e-9);
+            Assert.AreEqual(90.0, node.ProgradeMps, 1e-9);
+        }
+
+        [Test]
+        public void NonNavigatorNodeRequest_Refused_NoNodeReplicated()
+        {
+            var sim = NewSim();
+            var lb = new LoopbackTransport();
+            var host = new ServerNetHost(lb.Server, sim);
+            var client = new ClientNetPeer(lb.Client);
+
+            host.Poll(); client.Poll();
+
+            client.OccupyStation(WorldSeed.SeedVesselId, Station.Pilot);
+            host.Poll();
+            client.SetManeuverNode(WorldSeed.SeedVesselId, new ManeuverNode(1000.0, progradeMps: 90.0));
+            host.Poll();
+
+            Assert.IsNull(sim.World.Vessels[WorldSeed.SeedVesselId].ManeuverNode);
+            Assert.AreEqual(1, sim.RejectedStationInputs);
+
+            for (int i = 0; i < 30; i++) sim.Advance(SimScheduler.FixedDt);
+            client.Poll();
+
+            Assert.IsFalse(client.TryGetManeuverNode(WorldSeed.SeedVesselId, out _),
+                "a refused request never becomes authoritative state (NET-1)");
+        }
+
+        [Test]
         public void ClientWarpRequest_RoutesToServer_AndActivates()
         {
             var sim = NewSim();

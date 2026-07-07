@@ -67,6 +67,11 @@ namespace KSPClone.Net
                     // Authority is checked server-side against the Pilot occupant (ADR-0016).
                     _sim.SubmitPilotInput(pid, WireCodec.DecodePilotInput(data));
                     break;
+                case MessageType.SetManeuverNode:
+                    // Navigator authority + future-time gate enforced in the sim (NAV-2).
+                    var mn = WireCodec.DecodeSetManeuverNode(data);
+                    _sim.SubmitManeuverNode(pid, mn.VesselId, mn.Node);
+                    break;
                 default:
                     // Design/VAB channel (tags 5–14) — routed to the construction host.
                     _vab.Handle(pid.Value, data);

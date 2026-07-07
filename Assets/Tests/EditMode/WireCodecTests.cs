@@ -102,6 +102,45 @@ namespace KSPClone.SimCore.Tests
         }
 
         [Test]
+        public void Snapshot_RoundTrips_ManeuverNode_PresentAndCleared()
+        {
+            var id = VesselId.New();
+            var node = new ManeuverNode(1234.5, progradeMps: 120.0, normalMps: -5.0, radialOutMps: 3.0);
+            var withNode = new SnapshotBundle(1.0, 7L, new List<VesselSnapshot>
+            {
+                new(id, 1.0, 7L, Vector3d.Zero, Vector3d.Zero, Vector3d.Zero, Quaterniond.Identity, 0L, node),
+            });
+
+            var back = WireCodec.DecodeSnapshot(WireCodec.EncodeSnapshot(withNode)).Vessels[0];
+            Assert.IsTrue(back.ManeuverNode.HasValue);
+            Assert.AreEqual(1234.5, back.ManeuverNode!.Value.GameTime);
+            Assert.AreEqual(120.0, back.ManeuverNode.Value.ProgradeMps);
+            Assert.AreEqual(-5.0, back.ManeuverNode.Value.NormalMps);
+            Assert.AreEqual(3.0, back.ManeuverNode.Value.RadialOutMps);
+
+            // A vessel with no node round-trips as null (has-node flag = false).
+            var noNode = new SnapshotBundle(1.0, 8L, new List<VesselSnapshot> { new(id, 1.0, 8L, Vector3d.Zero, Vector3d.Zero) });
+            Assert.IsNull(WireCodec.DecodeSnapshot(WireCodec.EncodeSnapshot(noNode)).Vessels[0].ManeuverNode);
+        }
+
+        [Test]
+        public void SetManeuverNode_RoundTrips_PresentAndCleared()
+        {
+            var id = VesselId.New();
+            var set = WireCodec.EncodeSetManeuverNode(
+                new SetManeuverNodeMessage(id, new ManeuverNode(500.0, progradeMps: 80.0)));
+            Assert.AreEqual(MessageType.SetManeuverNode, WireCodec.PeekType(set));
+            var back = WireCodec.DecodeSetManeuverNode(set);
+            Assert.AreEqual(id.Value, back.VesselId.Value);
+            Assert.AreEqual(500.0, back.Node!.Value.GameTime);
+            Assert.AreEqual(80.0, back.Node.Value.ProgradeMps);
+
+            var clear = WireCodec.DecodeSetManeuverNode(
+                WireCodec.EncodeSetManeuverNode(new SetManeuverNodeMessage(id, null)));
+            Assert.IsNull(clear.Node);
+        }
+
+        [Test]
         public void ClientCommand_RoundTrips_RequestAndApprove()
         {
             var req = WireCodec.EncodeClientCommand(ClientCommand.RequestWarp(1000.0, WarpKind.OnRails));
