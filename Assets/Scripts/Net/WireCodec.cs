@@ -75,6 +75,7 @@ namespace KSPClone.Net
                 WriteQuaternion(w, s.Orientation);
                 w.Write(s.LastProcessedClientTick);
                 WriteManeuverNode(w, s.ManeuverNode);
+                WritePropulsion(w, s.Propulsion);
             }
             return ms.ToArray();
         }
@@ -99,7 +100,8 @@ namespace KSPClone.Net
                 var orient = ReadQuaternion(r);
                 var lastTick = r.ReadInt64();
                 var node = ReadManeuverNode(r);
-                vessels.Add(new VesselSnapshot(id, t, s, pos, vel, angVel, orient, lastTick, node));
+                var prop = ReadPropulsion(r);
+                vessels.Add(new VesselSnapshot(id, t, s, pos, vel, angVel, orient, lastTick, node, prop));
             }
             return new SnapshotBundle(gameTime, seq, vessels);
         }
@@ -206,6 +208,26 @@ namespace KSPClone.Net
             var nor = r.ReadDouble();
             var rad = r.ReadDouble();
             return new ManeuverNode(t, pro, nor, rad);
+        }
+
+        private static void WritePropulsion(BinaryWriter w, VesselPropulsion? p)
+        {
+            w.Write(p.HasValue);
+            if (p is VesselPropulsion v)
+            {
+                w.Write(v.PropellantKg);
+                w.Write(v.MassKg);
+                w.Write(v.IspSeconds);
+            }
+        }
+
+        private static VesselPropulsion? ReadPropulsion(BinaryReader r)
+        {
+            if (!r.ReadBoolean()) return null;
+            var prop = r.ReadDouble();
+            var mass = r.ReadDouble();
+            var isp = r.ReadDouble();
+            return new VesselPropulsion(prop, mass, isp);
         }
 
         private static void WriteVesselId(BinaryWriter w, VesselId id) => w.Write(id.Value.ToByteArray());

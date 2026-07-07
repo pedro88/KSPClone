@@ -49,6 +49,7 @@ namespace KSPClone.Net
         private readonly IClientTransport _transport;
         private readonly Dictionary<VesselId, VesselInterpolator> _interpolators = new();
         private readonly Dictionary<VesselId, ManeuverNode> _maneuverNodes = new();
+        private readonly Dictionary<VesselId, VesselPropulsion> _propulsion = new();
 
         public ClientNetPeer(IClientTransport transport)
         {
@@ -86,6 +87,11 @@ namespace KSPClone.Net
         /// (populated from snapshots). Read by the map view (NAV-4).</summary>
         public bool TryGetManeuverNode(VesselId id, out ManeuverNode node) =>
             _maneuverNodes.TryGetValue(id, out node);
+
+        /// <summary>The vessel's replicated propulsion telemetry (fuel/mass/Isp),
+        /// if any — for the cockpit fuel/Δv readout.</summary>
+        public bool TryGetPropulsion(VesselId id, out VesselPropulsion propulsion) =>
+            _propulsion.TryGetValue(id, out propulsion);
 
         /// <summary>Interpolated render position of a vessel; false if none received yet.</summary>
         public bool TrySampleVessel(VesselId id, out Vector3d position)
@@ -125,6 +131,10 @@ namespace KSPClone.Net
                         // Surface the replicated authoritative maneuver node (NAV-4).
                         if (snap.ManeuverNode is ManeuverNode node) _maneuverNodes[snap.VesselId] = node;
                         else _maneuverNodes.Remove(snap.VesselId);
+
+                        // Surface propulsion telemetry for the cockpit HUD.
+                        if (snap.Propulsion is VesselPropulsion prop) _propulsion[snap.VesselId] = prop;
+                        else _propulsion.Remove(snap.VesselId);
                     }
                     SnapshotReceived?.Invoke(bundle);
                     break;

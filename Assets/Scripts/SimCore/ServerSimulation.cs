@@ -174,7 +174,31 @@ namespace KSPClone.SimCore
             Demotion.RunPass();                            // 5. unattended + warp-safe → on-rails
             Suspension.RunSuspensionPass(vid => _occupancy(vid)); // 6. unattended + not-safe → suspended
             _autoLimit.Tick();                             // 7. warp auto-limit (M0)
+            StampPropulsion();                             // 7b. cockpit fuel/Δv telemetry
             Snapshots.Tick(dtSeconds);                     // 8. emit (sees post-physics, post-transition)
+        }
+
+        // Stamp per-vessel propulsion telemetry (fuel/mass/Isp) from the engine
+        // and mass registries so the cockpit HUD can show fuel + Δv (replicated
+        // in the snapshot). Isp is thrust-weighted across engines.
+        private void StampPropulsion()
+        {
+            foreach (var v in World.Vessels.Values)
+            {
+                var engines = Engines.EnginesFor(v.Id);
+                if (engines is null || engines.Count == 0) { v.Propulsion = null; continue; }
+
+                double prop = 0.0, ispThrust = 0.0, thrust = 0.0;
+                foreach (var e in engines)
+                {
+                    prop += e.PropellantMassKg;
+                    ispThrust += e.IspSeconds * e.ThrustNewtons;
+                    thrust += e.ThrustNewtons;
+                }
+                double isp = thrust > 0.0 ? ispThrust / thrust : engines[0].IspSeconds;
+                double mass = Masses.Get(v.Id)?.MassKg ?? 0.0;
+                v.Propulsion = new VesselPropulsion(prop, mass, isp);
+            }
         }
 
         // --- Connection / warp surface for the transport layer ---

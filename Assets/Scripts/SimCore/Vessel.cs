@@ -96,6 +96,13 @@ namespace KSPClone.SimCore
         public ManeuverNode? ManeuverNode { get; set; }
 
         /// <summary>
+        /// Replicated propulsion telemetry (fuel/mass/Isp) for the cockpit HUD,
+        /// stamped each tick from the engine/mass registries. Null while the
+        /// vessel has no engines. Presentation telemetry, not authority.
+        /// </summary>
+        public VesselPropulsion? Propulsion { get; set; }
+
+        /// <summary>
         /// Number of stages already fired on this vessel (PHYS-8). Indexes into
         /// the vessel's <see cref="StagingPlan"/>; the next staging command fires
         /// <c>Steps[StageIndex]</c> and advances this. 0 at launch.

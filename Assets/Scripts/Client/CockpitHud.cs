@@ -47,8 +47,26 @@ namespace KSPClone.Client
 
             EnsureTex();
             DrawThrottle();
+            DrawPropulsion(id);
             DrawOrbit(id);
             DrawHorizon(id);
+        }
+
+        private void DrawPropulsion(VesselId id)
+        {
+            if (!_c.Peer.TryGetPropulsion(id, out var p)) return;
+            double dry = p.MassKg - p.PropellantKg;
+            double dv = (p.PropellantKg > 0.0 && dry > 0.0)
+                ? p.IspSeconds * 9.80665 * System.Math.Log(p.MassKg / dry)
+                : 0.0;
+
+            var r = new Rect(Screen.width - 260, Screen.height - 430, 250, 100);
+            GUILayout.BeginArea(r, GUI.skin.box);
+            GUILayout.Label("== PROPULSION ==");
+            GUILayout.Label($"fuel : {p.PropellantKg:F0} kg");
+            GUILayout.Label($"mass : {p.MassKg / 1000.0:F2} t");
+            GUILayout.Label($"Δv   : {dv:F0} m/s");
+            GUILayout.EndArea();
         }
 
         private void DrawThrottle()
