@@ -7,8 +7,9 @@ using KSPClone.SimCore;
 namespace KSPClone.Client
 {
     /// <summary>
-    /// Renders the Sun, Earth, and Moon as billboards inside an inverted-sphere
-    /// skybox shell parented to the *controlled vessel* (M2.5-T01). The shell
+    /// Renders the star and its planets/moons as billboards inside an
+    /// inverted-sphere skybox shell parented to the *controlled vessel*
+    /// (M2.5-T01), one per body in the authoritative registry. The shell
     /// rides the same float-local frame as <see cref="ClientWorldRenderer"/>,
     /// so the bodies' true world positions can be ~1.5e11 m (Sun) without
     /// breaking float32 — only their *direction* is material.
@@ -62,7 +63,8 @@ namespace KSPClone.Client
         /// <summary>
         /// Place each body on the skybox shell, sized to its apparent angular
         /// radius from <paramref name="cameraWorldPos"/>. Sun direction is
-        /// passed to the Moon shader so its unlit hemisphere dims. The shell
+        /// passed to each non-star body's shader so its unlit hemisphere dims.
+        /// The shell
         /// is re-centred on the camera each frame so it rides the float-local
         /// render frame (ADR-0015).
         /// </summary>
@@ -78,7 +80,7 @@ namespace KSPClone.Client
             _camera ??= Camera.main != null ? Camera.main.transform : null;
             if (_camera == null) return;
             EnsureShell();
-            EnsureBodies();
+            EnsureBodies(registry);
 
             // Re-centre the shell on the camera every frame — the camera rides
             // the vessel's float-local frame (ADR-0015), so the shell follows.
@@ -92,7 +94,7 @@ namespace KSPClone.Client
 
                 // Skip the body you're standing on: at/near the surface it is
                 // ground, not sky, and a shell billboard would engulf the camera.
-                double physicalRadius = PhysicalRadiusOf(kv.Key);
+                double physicalRadius = PhysicalRadiusOf(registry, kv.Key);
                 if (distance <= physicalRadius * SurfaceSkipFactor || distance < 1.0)
                 {
                     kv.Value.Disk.SetActive(false);
@@ -103,7 +105,7 @@ namespace KSPClone.Client
                 kv.Value.Glow?.SetActive(true);
 
                 var dir = new Vector3((float)(toBody.X / distance), (float)(toBody.Y / distance), (float)(toBody.Z / distance));
-                double realAngularRadius = ComputeRealAngularRadius(kv.Key, distance);
+                double realAngularRadius = ComputeRealAngularRadius(registry, kv.Key, distance);
                 float apparentAngularRadius = Mathf.Clamp(
                     (float)realAngularRadius, MinAngularRadiusRad, MaxAngularRadiusRad);
 
@@ -124,43 +126,36 @@ namespace KSPClone.Client
                 }
             }
 
-            // Pass sun direction (world, normalised) into the Moon shader for
-            // day/night shading. The shader does the lit-vs-dark dot product in
-            // world space, so we hand it the world-space direction directly.
-            if (_bodies.TryGetValue(CelestialBodyId.Moon, out var moon))
+            // Pass sun direction (world, normalised) into every non-star body's
+            // shader for day/night shading — the shader does the lit-vs-dark dot
+            // product in world space, so we hand it the world direction directly.
+            var sun = new Vector4(
+                (float)sunDirectionWorld.X, (float)sunDirectionWorld.Y, (float)sunDirectionWorld.Z, 0f);
+            foreach (var kv in _bodies)
             {
-                var mr = moon.Disk.GetComponent<Renderer>();
+                if (kv.Key == CelestialBodyId.Root) continue; // the star lights, isn't lit
+                var mr = kv.Value.Disk.GetComponent<Renderer>();
+                // Each body owns a unique material (MakeMaterial news one per
+                // body), so writing sharedMaterial is safe and avoids the
+                // per-renderer copy that reading `.material` would allocate.
                 if (mr != null && mr.sharedMaterial != null)
-                {
-                    // Each body owns a unique material (MakeMaterial news one per
-                    // body), so writing sharedMaterial is safe and avoids the
-                    // per-renderer copy that reading `.material` would allocate.
-                    var sun = new Vector3((float)sunDirectionWorld.X, (float)sunDirectionWorld.Y, (float)sunDirectionWorld.Z);
-                    mr.sharedMaterial.SetVector("_SunDir",
-                        new Vector4(sun.x, sun.y, sun.z, 0));
-                }
+                    mr.sharedMaterial.SetVector("_SunDir", sun);
             }
         }
 
         // Real angular radius from camera to body centre, given its physical
-        // radius and straight-line distance. Falls back to a generous cap when
-        // the body has no finite radius (Sun has +∞ SOI in the seed).
-        private static double ComputeRealAngularRadius(CelestialBodyId id, double distance)
+        // radius and straight-line distance.
+        private static double ComputeRealAngularRadius(BodyRegistry registry, CelestialBodyId id, double distance)
         {
-            double physicalRadius = PhysicalRadiusOf(id);
+            double physicalRadius = PhysicalRadiusOf(registry, id);
             if (physicalRadius <= 0.0 || distance <= 0.0) return 0.0;
             return System.Math.Atan(physicalRadius / distance);
         }
 
-        // Physical body radii (metres). Presentation-only sizing; the sim core
-        // never reads these (bodies carry SOI radii, not draw radii).
-        private static double PhysicalRadiusOf(CelestialBodyId id) => id switch
-        {
-            CelestialBodyId.Sun    => 6.957e8, // 695.7 Mm
-            CelestialBodyId.Planet => 6.371e6, // 6.371 Mm
-            CelestialBodyId.Moon   => 1.737e6, // 1.737 Mm
-            _ => 0.0,
-        };
+        // Physical body radius (metres) from the authoritative registry.
+        // Presentation-only sizing; the sim core reads μ and SOI, not this.
+        private static double PhysicalRadiusOf(BodyRegistry registry, CelestialBodyId id) =>
+            registry.TryGet(id, out var b) ? b.Radius : 0.0;
 
         private void EnsureShell()
         {
@@ -175,12 +170,28 @@ namespace KSPClone.Client
             _shell.transform.position = Vector3.zero;
         }
 
-        private void EnsureBodies()
+        // Build one billboard per body in the registry. The star (Root) gets a
+        // warm colour + glow halo and lights the others; planets/moons get a
+        // deterministic colour from their id so the sky is legible without
+        // per-body art. Only bodies with a known physical radius are drawn.
+        private void EnsureBodies(BodyRegistry registry)
         {
-            EnsureBody(CelestialBodyId.Sun,   new Color(1.0f, 0.85f, 0.35f, 1f), glow: true);
-            EnsureBody(CelestialBodyId.Planet, new Color(0.20f, 0.45f, 0.80f, 1f), glow: false);
-            EnsureBody(CelestialBodyId.Moon,  new Color(0.65f, 0.65f, 0.65f, 1f), glow: false);
+            foreach (var kv in registry.Bodies)
+            {
+                var id = kv.Key;
+                if (_bodies.ContainsKey(id)) continue;
+                if (kv.Value.Radius <= 0.0) continue; // no draw radius → skip
+                bool star = id == CelestialBodyId.Root;
+                var color = star
+                    ? new Color(1.0f, 0.85f, 0.35f, 1f)
+                    : ColorForBody(id);
+                EnsureBody(id, color, glow: star);
+            }
         }
+
+        // Deterministic, art-free body tint: spread hues around the wheel by id.
+        private static Color ColorForBody(CelestialBodyId id) =>
+            Color.HSVToRGB((((int)id * 0.147f) % 1f + 1f) % 1f, 0.35f, 0.85f);
 
         private void EnsureBody(CelestialBodyId id, Color color, bool glow)
         {

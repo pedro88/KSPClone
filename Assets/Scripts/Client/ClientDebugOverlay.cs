@@ -62,7 +62,7 @@ namespace KSPClone.Client
 
                 var bodies = _client.SeedBodies;
                 var parentId = peer.World.Vessels.TryGetValue(flight.ControlledVesselId.Value, out var cv)
-                    ? cv.Orbit.ParentBody : CelestialBodyId.Planet;
+                    ? cv.Orbit.ParentBody : CelestialBodyId.Root;
 
                 // Freeze the launch vertical + pad altitude once (see field docs).
                 if (_spawn is null)
@@ -74,7 +74,7 @@ namespace KSPClone.Client
                         var r0 = pos - ec0;
                         double d0 = r0.Length;
                         _up0 = d0 > 1e-6 ? r0 * (1.0 / d0) : new Vector3d(0, 1, 0);
-                        _spawnAltAsl = d0 - SurfaceRadiusOf(parentId);
+                        _spawnAltAsl = d0 - (bodies.TryGet(parentId, out var pb) ? pb.Radius : 0.0);
                     }
                 }
 
@@ -269,14 +269,5 @@ namespace KSPClone.Client
                 return t.IsEngine ? $"{t.EngineThrustN / 1000.0:F0} kN" : $"{t.DryMassKg:F0} kg{(t.PropellantKg > 0 ? $" +{t.PropellantKg:F0} fuel" : "")}";
             return "";
         }
-
-        // Surface radius of a parent body (metres), for altitude-above-surface.
-        private static double SurfaceRadiusOf(CelestialBodyId id) => id switch
-        {
-            CelestialBodyId.Sun    => WorldSeed.SunRadius,
-            CelestialBodyId.Planet => WorldSeed.EarthRadius,
-            CelestialBodyId.Moon   => 1.737e6,
-            _ => 0.0,
-        };
     }
 }
