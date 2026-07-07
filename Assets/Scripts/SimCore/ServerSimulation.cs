@@ -299,5 +299,40 @@ namespace KSPClone.SimCore
             }
             return true;
         }
+
+        /// <summary>
+        /// Set, replace, or clear a vessel's *maneuver node* (NAV-1). Gated on
+        /// Navigator ownership of <see cref="ControllableSystem.ManeuverNode"/>
+        /// exactly like <see cref="SubmitStationInput"/> (CREW-1, Art. 6): only
+        /// the seated Navigator may author it; anyone else is refused and counted
+        /// on <see cref="RejectedStationInputs"/>. The node needs four doubles
+        /// (time + prograde/normal/radial Δv), so it takes its own path rather
+        /// than the scalar station-input channel. <paramref name="node"/> null
+        /// clears the node. A node in the past is refused — it must be a future
+        /// plan (NAV-1). The server is the sole author (NET-1); a client only
+        /// requests this edit over the wire (NAV-2).
+        /// </summary>
+        public bool SubmitManeuverNode(PlayerId player, VesselId vesselId, ManeuverNode? node)
+        {
+            var owningStation = StationSystemMap.OwnerOf(ControllableSystem.ManeuverNode);
+            var occupant = Controls.Owner(vesselId, owningStation);
+            if (occupant is not { } o || !o.Equals(player))
+            {
+                RejectedStationInputs++;
+                return false;
+            }
+            if (!World.Vessels.TryGetValue(vesselId, out var vessel))
+            {
+                RejectedStationInputs++;
+                return false;
+            }
+            if (node is { } n && n.GameTime < World.Clock.GameTimeSeconds)
+            {
+                RejectedStationInputs++;
+                return false;
+            }
+            vessel.ManeuverNode = node;
+            return true;
+        }
     }
 }
