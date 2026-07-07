@@ -42,6 +42,8 @@ namespace KSPClone.Client
         private BodyRegistry _seedBodies;
         private CelestialBodyId _starBody = CelestialBodyId.Root; // lit host of the system
         public BodyRegistry SeedBodies => _seedBodies; // read-only, for the nav HUD
+        public float Throttle => _lastThrottle;        // commanded throttle [0..1], for the cockpit HUD
+        public bool CockpitView => _renderer != null && _renderer.Mode == ClientWorldRenderer.CamMode.Cockpit;
         private float _lastThrottle;
         private Vector3 _lastAttitude;
 
@@ -73,6 +75,7 @@ namespace KSPClone.Client
             Vab = new ClientVabModel(Peer);
             _vabPreview = new VabPreview();
             Peer.DesignLaunchedReceived += OnDesignLaunched;
+            if (GetComponent<CockpitHud>() == null) gameObject.AddComponent<CockpitHud>(); // flight instruments
             _transport.Connect(_host, _port);
             Debug.Log($"[client] connecting to {_host}:{_port}");
         }
