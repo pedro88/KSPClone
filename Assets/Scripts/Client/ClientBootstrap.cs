@@ -126,6 +126,9 @@ namespace KSPClone.Client
             if (VabOpen) return;
             if (Flight.ControlledVesselId is null) return;
 
+            // V toggles cockpit (nose) ↔ exterior orbit camera (presentation only).
+            if (Input.GetKeyDown(KeyCode.V)) _renderer?.ToggleMode();
+
             // Space fires the next stage (PHYS-8). Server checks Engineer authority;
             // in the solo demo the pilot covers the vacant Engineer console.
             if (Input.GetKeyDown(KeyCode.Space)) Peer.Stage(Flight.ControlledVesselId.Value);
