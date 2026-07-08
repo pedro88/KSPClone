@@ -127,7 +127,7 @@ namespace KSPClone.SimCore.Tests
         public void Snapshot_RoundTrips_Propulsion_PresentAndCleared()
         {
             var id = VesselId.New();
-            var prop = new VesselPropulsion(propellantKg: 2500.0, massKg: 4500.0, ispSeconds: 300.0);
+            var prop = new VesselPropulsion(propellantKg: 2500.0, massKg: 4500.0, ispSeconds: 300.0, capacityKg: 3000.0);
             var withProp = new SnapshotBundle(1.0, 7L, new List<VesselSnapshot>
             {
                 new(id, 1.0, 7L, Vector3d.Zero, Vector3d.Zero, Vector3d.Zero, Quaterniond.Identity, 0L, null, prop),
@@ -138,6 +138,7 @@ namespace KSPClone.SimCore.Tests
             Assert.AreEqual(2500.0, back.Propulsion!.Value.PropellantKg);
             Assert.AreEqual(4500.0, back.Propulsion.Value.MassKg);
             Assert.AreEqual(300.0, back.Propulsion.Value.IspSeconds);
+            Assert.AreEqual(3000.0, back.Propulsion.Value.CapacityKg);
 
             var noProp = new SnapshotBundle(1.0, 8L, new List<VesselSnapshot> { new(id, 1.0, 8L, Vector3d.Zero, Vector3d.Zero) });
             Assert.IsNull(WireCodec.DecodeSnapshot(WireCodec.EncodeSnapshot(noProp)).Vessels[0].Propulsion);

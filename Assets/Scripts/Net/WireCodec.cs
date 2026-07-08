@@ -218,6 +218,7 @@ namespace KSPClone.Net
                 w.Write(v.PropellantKg);
                 w.Write(v.MassKg);
                 w.Write(v.IspSeconds);
+                w.Write(v.CapacityKg);
             }
         }
 
@@ -227,7 +228,8 @@ namespace KSPClone.Net
             var prop = r.ReadDouble();
             var mass = r.ReadDouble();
             var isp = r.ReadDouble();
-            return new VesselPropulsion(prop, mass, isp);
+            var cap = r.ReadDouble();
+            return new VesselPropulsion(prop, mass, isp, cap);
         }
 
         private static void WriteVesselId(BinaryWriter w, VesselId id) => w.Write(id.Value.ToByteArray());

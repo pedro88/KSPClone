@@ -18,7 +18,7 @@ namespace KSPClone.Client
     public sealed class CockpitHud : MonoBehaviour
     {
         private ClientBootstrap _c = null!;
-        private Texture2D _sky = null!, _ground = null!, _white = null!, _dark = null!, _green = null!;
+        private Texture2D _sky = null!, _ground = null!, _white = null!, _dark = null!, _green = null!, _amber = null!, _cyan = null!;
 
         private void Awake() => _c = GetComponent<ClientBootstrap>();
 
@@ -35,6 +35,8 @@ namespace KSPClone.Client
             _white = Solid(Color.white);
             _dark = Solid(new Color(0f, 0f, 0f, 0.5f));
             _green = Solid(new Color(0.3f, 0.9f, 0.4f));
+            _amber = Solid(new Color(0.95f, 0.7f, 0.2f));
+            _cyan = Solid(new Color(0.2f, 0.9f, 1f));
         }
 
         private void OnGUI()
@@ -49,6 +51,7 @@ namespace KSPClone.Client
             DrawThrottle();
             DrawPropulsion(id);
             DrawOrbit(id);
+            DrawNodeMarker(id);
             DrawHorizon(id);
         }
 
@@ -60,10 +63,15 @@ namespace KSPClone.Client
                 ? p.IspSeconds * 9.80665 * System.Math.Log(p.MassKg / dry)
                 : 0.0;
 
-            var r = new Rect(Screen.width - 260, Screen.height - 430, 250, 100);
+            var r = new Rect(Screen.width - 260, Screen.height - 448, 250, 118);
             GUILayout.BeginArea(r, GUI.skin.box);
             GUILayout.Label("== PROPULSION ==");
-            GUILayout.Label($"fuel : {p.PropellantKg:F0} kg");
+            // Fuel gauge: remaining / full-tank capacity.
+            float frac = p.CapacityKg > 0.0 ? (float)Mathf.Clamp01((float)(p.PropellantKg / p.CapacityKg)) : 0f;
+            var gauge = GUILayoutUtility.GetRect(230, 16);
+            GUI.DrawTexture(gauge, _dark);
+            GUI.DrawTexture(new Rect(gauge.x, gauge.y, gauge.width * frac, gauge.height), frac < 0.15f ? _amber : _green);
+            GUI.Label(new Rect(gauge.x + 6, gauge.y, gauge.width, gauge.height), $"fuel {p.PropellantKg:F0} / {p.CapacityKg:F0} kg");
             GUILayout.Label($"mass : {p.MassKg / 1000.0:F2} t");
             GUILayout.Label($"Δv   : {dv:F0} m/s");
             GUILayout.EndArea();
@@ -170,6 +178,65 @@ namespace KSPClone.Client
             GUI.EndGroup();
             GUI.Label(new Rect(box.x, box.y - 18f, size, 18f),
                 $"pitch {pitch:+0;-0;0}°   roll {roll:+0;-0;0}°");
+        }
+
+        // Screen marker + range/ETA to the next targeted (replicated) maneuver
+        // node. Projects the node's world position (where the vessel will be at
+        // node time on its live orbit) through the active flight camera.
+        private void DrawNodeMarker(VesselId id)
+        {
+            if (!_c.Peer.TryGetManeuverNode(id, out var node)) return;
+            if (!TryLiveOrbit(id, out var orbit, out var parentPos)) return;
+
+            double t = _c.Flight.ServerGameTime;
+            Vector3d rel;
+            try { var (p, _) = KeplerPropagator.StateAt(orbit, node.GameTime, _c.SeedBodies); rel = p; }
+            catch (System.NotSupportedException) { return; }
+
+            var nodeWorld = parentPos + rel;
+            double dist = (nodeWorld - _c.Flight.ControlledState.Position).Length;
+            double eta = node.GameTime - t;
+            string etaStr = eta >= 0 ? $"T-{FmtTime(eta)}" : $"T+{FmtTime(-eta)}";
+            string txt = $"NODE  {Fmt(dist)}  {etaStr}";
+
+            var cam = Camera.main;
+            if (cam == null) return;
+            var local = _c.Flight.ToRenderLocal(nodeWorld);
+            var sp = cam.WorldToScreenPoint(new Vector3((float)local.X, (float)local.Y, (float)local.Z));
+            if (sp.z > 0f)
+            {
+                float x = sp.x, y = Screen.height - sp.y;
+                GUI.DrawTexture(new Rect(x - 7f, y - 7f, 14f, 14f), _cyan);
+                GUI.Label(new Rect(x + 12f, y - 9f, 240f, 20f), txt);
+            }
+            else
+            {
+                GUI.Label(new Rect(Screen.width / 2f - 120f, 44f, 260f, 20f), $"{txt}  (derrière)");
+            }
+        }
+
+        // The controlled vessel's live orbit around its SOI parent + that
+        // parent's world position, from the replicated state vector.
+        private bool TryLiveOrbit(VesselId id, out Orbit orbit, out Vector3d parentPos)
+        {
+            orbit = default!; parentPos = Vector3d.Zero;
+            var reg = _c.SeedBodies;
+            if (reg == null || !_c.Peer.World.Vessels.TryGetValue(id, out var hv)) return false;
+            var parent = hv.Orbit.ParentBody;
+            if (!reg.TryGet(parent, out var body)) return false;
+
+            double t = _c.Flight.ServerGameTime;
+            parentPos = reg.WorldPositionOf(parent, t);
+            var parentVel = ParentWorldVelocity(reg, parent, t);
+            try
+            {
+                orbit = StateVectorToOrbit.Convert(
+                    _c.Flight.ControlledState.Position - parentPos,
+                    _c.Flight.ControlledState.Velocity - parentVel,
+                    body.GravParameterMu, t, parent);
+                return true;
+            }
+            catch (System.NotSupportedException) { return false; }
         }
 
         private static Quaternion ToUnity(Quaterniond q) =>

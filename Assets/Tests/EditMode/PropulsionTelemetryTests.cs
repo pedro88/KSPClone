@@ -27,6 +27,7 @@ namespace KSPClone.SimCore.Tests
             Assert.AreEqual(WorldSeed.SeedPropellantKg, p!.Value.PropellantKg, 1.0);
             Assert.AreEqual(WorldSeed.SeedWetMassKg, p.Value.MassKg, 1.0);
             Assert.AreEqual(WorldSeed.SeedEngineIspS, p.Value.IspSeconds, 1e-6);
+            Assert.AreEqual(WorldSeed.SeedPropellantKg, p.Value.CapacityKg, 1e-6);
         }
 
         [Test]

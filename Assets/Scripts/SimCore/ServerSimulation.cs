@@ -188,16 +188,17 @@ namespace KSPClone.SimCore
                 var engines = Engines.EnginesFor(v.Id);
                 if (engines is null || engines.Count == 0) { v.Propulsion = null; continue; }
 
-                double prop = 0.0, ispThrust = 0.0, thrust = 0.0;
+                double prop = 0.0, cap = 0.0, ispThrust = 0.0, thrust = 0.0;
                 foreach (var e in engines)
                 {
                     prop += e.PropellantMassKg;
+                    cap += e.InitialPropellantKg;
                     ispThrust += e.IspSeconds * e.ThrustNewtons;
                     thrust += e.ThrustNewtons;
                 }
                 double isp = thrust > 0.0 ? ispThrust / thrust : engines[0].IspSeconds;
                 double mass = Masses.Get(v.Id)?.MassKg ?? 0.0;
-                v.Propulsion = new VesselPropulsion(prop, mass, isp);
+                v.Propulsion = new VesselPropulsion(prop, mass, isp, cap);
             }
         }
 

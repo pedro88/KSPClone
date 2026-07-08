@@ -19,6 +19,9 @@ namespace KSPClone.SimCore
         public Vector3d MountLocalPosition { get; set; }
         public Vector3d ThrustDirectionLocal { get; set; } // unit vector; world up = vessel up + thrust dir
         public double PropellantMassKg { get; set; }
+        /// <summary>Propellant this engine was created with — the full-tank
+        /// capacity, for the cockpit fuel-gauge fraction. Immutable.</summary>
+        public double InitialPropellantKg { get; }
 
         public const double G0 = 9.80665;
 
@@ -30,6 +33,7 @@ namespace KSPClone.SimCore
             MountLocalPosition = mountLocal;
             ThrustDirectionLocal = thrustDirLocal.Normalized();
             PropellantMassKg = propellantKg;
+            InitialPropellantKg = propellantKg;
         }
 
         /// <summary>

@@ -14,12 +14,15 @@ namespace KSPClone.SimCore
         public double PropellantKg { get; }
         public double MassKg { get; }
         public double IspSeconds { get; }
+        /// <summary>Full-tank propellant, for the fuel-gauge fraction.</summary>
+        public double CapacityKg { get; }
 
-        public VesselPropulsion(double propellantKg, double massKg, double ispSeconds)
+        public VesselPropulsion(double propellantKg, double massKg, double ispSeconds, double capacityKg)
         {
             PropellantKg = propellantKg;
             MassKg = massKg;
             IspSeconds = ispSeconds;
+            CapacityKg = capacityKg;
         }
     }
 }
