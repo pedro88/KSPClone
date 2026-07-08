@@ -4,9 +4,10 @@ Shader "KSPClone/CelestialBody"
     {
         _Color    ("Color", Color) = (1,1,1,1)
         _Emission ("Emission", Color) = (0,0,0,0)
-        // Sun-direction in object space, used by the Moon shader pass to dim the
-        // unlit hemisphere. (1,0,0) = fully lit, (-1,0,0) = fully dark.
-        _SunDir   ("Sun Dir (object space)", Vector) = (1,0,0,0)
+        // Sun-direction in world space (normalised, set by the renderer), used
+        // by the Moon shader pass to dim the unlit hemisphere. Dotted against
+        // the world-space vertex normal in frag; (1,0,0) lit, (-1,0,0) dark.
+        _SunDir   ("Sun Dir (world space)", Vector) = (1,0,0,0)
         _LitStrength ("Lit Strength", Range(0,1)) = 0.5
     }
     SubShader

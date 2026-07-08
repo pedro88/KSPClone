@@ -46,6 +46,14 @@ namespace KSPClone.Client
         // render frame by ADR-0015) and is a future slice.
         private const float SurfaceSkipFactor = 1.0392f;
 
+        // Above the skip threshold the body must not *pop* in at full opacity —
+        // M2.5-T02 acceptance wants the globe to hand off from the receding
+        // ground grid "with no gap". Fade the disk in (alpha 0→1, smoothstepped)
+        // across the band [SurfaceSkipFactor, SurfaceFadeEndFactor]·radius. For
+        // Earth that is roughly +250 km → +1020 km altitude. The shader already
+        // blends SrcAlpha/OneMinusSrcAlpha, so the grid shows through the fade.
+        private const float SurfaceFadeEndFactor = 1.16f;
+
         // Glow shell sits behind the body disk at a larger radius. Drawn with
         // alpha so it fades into the sky.
         private const float GlowRadiusFactor = 2.4f;
@@ -93,7 +101,8 @@ namespace KSPClone.Client
                 // Skip the body you're standing on: at/near the surface it is
                 // ground, not sky, and a shell billboard would engulf the camera.
                 double physicalRadius = PhysicalRadiusOf(kv.Key);
-                if (distance <= physicalRadius * SurfaceSkipFactor || distance < 1.0)
+                double skipDist = physicalRadius * SurfaceSkipFactor;
+                if (distance <= skipDist || distance < 1.0)
                 {
                     kv.Value.Disk.SetActive(false);
                     kv.Value.Glow?.SetActive(false);
@@ -101,6 +110,15 @@ namespace KSPClone.Client
                 }
                 kv.Value.Disk.SetActive(true);
                 kv.Value.Glow?.SetActive(true);
+
+                // Smoothstep fade-in across the handoff band so the globe eases
+                // in as the ground grid recedes instead of popping to full size.
+                double fadeDist = physicalRadius * SurfaceFadeEndFactor;
+                float fade = fadeDist > skipDist
+                    ? Mathf.Clamp01((float)((distance - skipDist) / (fadeDist - skipDist)))
+                    : 1f;
+                fade = fade * fade * (3f - 2f * fade);
+                SetBodyAlpha(kv.Value, fade);
 
                 var dir = new Vector3((float)(toBody.X / distance), (float)(toBody.Y / distance), (float)(toBody.Z / distance));
                 double realAngularRadius = ComputeRealAngularRadius(kv.Key, distance);
@@ -192,7 +210,7 @@ namespace KSPClone.Client
             var rend = disk.GetComponent<Renderer>();
             rend.sharedMaterial = MakeMaterial(color, emission: glow);
             disk.transform.SetParent(_shell!.transform, worldPositionStays: false);
-            _bodies[id] = new BodyVisual { Disk = disk, Glow = null };
+            _bodies[id] = new BodyVisual { Disk = disk, Glow = null, DiskBaseAlpha = color.a };
 
             if (glow)
             {
@@ -200,9 +218,11 @@ namespace KSPClone.Client
                 halo.name = $"CelestialGlow_{id}";
                 Object.Destroy(halo.GetComponent<Collider>());
                 var hr = halo.GetComponent<Renderer>();
-                hr.sharedMaterial = MakeMaterial(new Color(1f, 0.6f, 0.15f, 0.18f), emission: false);
+                var glowColor = new Color(1f, 0.6f, 0.15f, 0.18f);
+                hr.sharedMaterial = MakeMaterial(glowColor, emission: false);
                 halo.transform.SetParent(_shell.transform, worldPositionStays: false);
                 _bodies[id].Glow = halo;
+                _bodies[id].GlowBaseAlpha = glowColor.a;
             }
         }
 
@@ -227,10 +247,29 @@ namespace KSPClone.Client
             if (_shell != null) { Object.Destroy(_shell); _shell = null; }
         }
 
+        // Scale each body's material opacity by the handoff fade factor,
+        // preserving the per-body base alpha (disks opaque, glow translucent).
+        private static void SetBodyAlpha(BodyVisual v, float fade)
+        {
+            SetMaterialAlpha(v.Disk, v.DiskBaseAlpha * fade);
+            if (v.Glow != null) SetMaterialAlpha(v.Glow, v.GlowBaseAlpha * fade);
+        }
+
+        private static void SetMaterialAlpha(GameObject go, float alpha)
+        {
+            var mat = go.GetComponent<Renderer>()?.sharedMaterial;
+            if (mat == null) return;
+            var c = mat.color;
+            c.a = alpha;
+            mat.color = c;
+        }
+
         private sealed class BodyVisual
         {
             public GameObject Disk = null!;
             public GameObject? Glow;
+            public float DiskBaseAlpha = 1f;
+            public float GlowBaseAlpha = 1f;
         }
     }
 }

@@ -89,7 +89,8 @@ namespace KSPClone.SimCore
 
             if (!Buffer.TryBracket(renderTime, out var before, out var after))
             {
-                // Past the newest snapshot: extrapolate position, hold velocity + orientation.
+                // Past the newest snapshot: extrapolate position along the held
+                // velocity; carry the newest orientation unchanged (no slerp target).
                 var newest = Buffer.Snapshots[Buffer.Count - 1];
                 var dt = renderTime - newest.GameTime;
                 if (dt <= 0.0) return new InterpolatedState(newest.Position, newest.Velocity, newest.Orientation);

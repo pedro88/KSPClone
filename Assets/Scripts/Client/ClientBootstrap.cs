@@ -106,8 +106,8 @@ namespace KSPClone.Client
                 if (cam != null)
                 {
                     var pos = Flight.ControlledState.Position;
-                    var sunDir = _seedBodies.WorldPositionOf(CelestialBodyId.Sun, Flight.ServerGameTime)
-                                 - pos;
+                    var sunDir = (_seedBodies.WorldPositionOf(CelestialBodyId.Sun, Flight.ServerGameTime)
+                                  - pos).Normalized();
                     _skybox.Render(_seedBodies, pos, Flight.ServerGameTime, sunDir);
                 }
             }
