@@ -162,6 +162,18 @@ namespace KSPClone.SimCore.Tests
         }
 
         [Test]
+        public void Voice_RoundTrips_SenderSeqPayload()
+        {
+            var id = VesselId.New();
+            var payload = new byte[] { 1, 2, 3, 250, 0, 42 };
+            var back = WireCodec.DecodeVoice(WireCodec.EncodeVoice(new VoiceMessage(id, 77L, payload)));
+            Assert.AreEqual(MessageType.Voice, WireCodec.PeekType(WireCodec.EncodeVoice(new VoiceMessage(id, 77L, payload))));
+            Assert.AreEqual(id.Value, back.SenderVesselId.Value);
+            Assert.AreEqual(77L, back.Seq);
+            Assert.AreEqual(payload, back.Payload);
+        }
+
+        [Test]
         public void ClientCommand_RoundTrips_RequestAndApprove()
         {
             var req = WireCodec.EncodeClientCommand(ClientCommand.RequestWarp(1000.0, WarpKind.OnRails));

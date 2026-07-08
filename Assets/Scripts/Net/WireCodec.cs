@@ -190,6 +190,32 @@ namespace KSPClone.Net
             return new SetManeuverNodeMessage(id, node);
         }
 
+        // ---- in-game voice (M4-T08, COMMS-2) ----
+
+        public static byte[] EncodeVoice(VoiceMessage msg)
+        {
+            using var ms = new MemoryStream();
+            using var w = new BinaryWriter(ms);
+            w.Write((byte)MessageType.Voice);
+            WriteVesselId(w, msg.SenderVesselId);
+            w.Write(msg.Seq);
+            w.Write(msg.Payload.Length);
+            w.Write(msg.Payload);
+            return ms.ToArray();
+        }
+
+        public static VoiceMessage DecodeVoice(byte[] payload)
+        {
+            using var ms = new MemoryStream(payload);
+            using var r = new BinaryReader(ms);
+            r.ReadByte(); // type tag
+            var id = ReadVesselId(r);
+            var seq = r.ReadInt64();
+            var len = r.ReadInt32();
+            var bytes = r.ReadBytes(len);
+            return new VoiceMessage(id, seq, bytes);
+        }
+
         // ---- primitives ----
 
         private static void WriteManeuverNode(BinaryWriter w, ManeuverNode? node)
@@ -302,5 +328,7 @@ namespace KSPClone.Net
         DesignLaunched = 15,
         // Navigation channel (M6-T04): Navigator sets/clears the maneuver node.
         SetManeuverNode = 16,
+        // In-game voice (M4-T08), routed over the CommNet, cut in blackout.
+        Voice = 17,
     }
 }

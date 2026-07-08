@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using KSPClone.SimCore;
+using KSPClone.SimCore.Comms;
 
 namespace KSPClone.Net
 {
@@ -71,6 +72,15 @@ namespace KSPClone.Net
                     // Navigator authority + future-time gate enforced in the sim (NAV-2).
                     var mn = WireCodec.DecodeSetManeuverNode(data);
                     _sim.SubmitManeuverNode(pid, mn.VesselId, mn.Node);
+                    break;
+                case MessageType.Voice:
+                    // In-game voice (COMMS-2): relay only if the sender is linked
+                    // (server-authoritative sender gate); recipients play only
+                    // while their own vessel is linked (client-side, first cut).
+                    var vm = WireCodec.DecodeVoice(data);
+                    if (_sim.Blackout.IsAvailable(vm.SenderVesselId, NetworkedCapability.InGameComms))
+                        foreach (var other in _peerToPlayer.Keys)
+                            if (other != peerId) _transport.Send(other, data);
                     break;
                 default:
                     // Design/VAB channel (tags 5–14) — routed to the construction host.

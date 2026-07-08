@@ -100,6 +100,14 @@ namespace KSPClone.Net
         public LinkState LinkOf(VesselId id) =>
             _links.TryGetValue(id, out var l) ? l : new LinkState(LinkStatus.Blackout, 0.0);
 
+        /// <summary>Fired for each incoming in-game voice frame (COMMS-2).</summary>
+        public event Action<VoiceMessage>? VoiceReceived;
+
+        /// <summary>Send an in-game voice frame; the server relays it over the
+        /// CommNet only while the sender is linked (COMMS-2).</summary>
+        public void SendVoice(VoiceMessage frame) =>
+            _transport.Send(WireCodec.EncodeVoice(frame));
+
         /// <summary>Interpolated render position of a vessel; false if none received yet.</summary>
         public bool TrySampleVessel(VesselId id, out Vector3d position)
         {
@@ -147,6 +155,10 @@ namespace KSPClone.Net
                         _links[snap.VesselId] = snap.Link;
                     }
                     SnapshotReceived?.Invoke(bundle);
+                    break;
+
+                case MessageType.Voice:
+                    VoiceReceived?.Invoke(WireCodec.DecodeVoice(data));
                     break;
 
                 case MessageType.DesignSnapshot:

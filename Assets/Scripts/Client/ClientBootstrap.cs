@@ -76,6 +76,7 @@ namespace KSPClone.Client
             _vabPreview = new VabPreview();
             Peer.DesignLaunchedReceived += OnDesignLaunched;
             if (GetComponent<CockpitHud>() == null) gameObject.AddComponent<CockpitHud>(); // flight instruments
+            if (GetComponent<VoiceComms>() == null) gameObject.AddComponent<VoiceComms>(); // in-game voice (push-to-talk T)
             _transport.Connect(_host, _port);
             Debug.Log($"[client] connecting to {_host}:{_port}");
         }
