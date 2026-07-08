@@ -75,11 +75,11 @@ IDs are stable. Tasks cite them. Terms in *italics* are defined in [CONTEXT.md](
 ## COMMS — signal & ground control
 
 - **COMMS-1** The system shall maintain each vessel's *link* status over the *CommNet*.
-- **COMMS-2** While a vessel is in *blackout*, the system shall disable its *networked capabilities*, including *in-game comms* with other players.
+- **COMMS-2** While a vessel is in *blackout*, the system shall disable its *networked capabilities*, including *in-game comms* with other players. *In-game comms is a voice channel* carried over the *CommNet* on a dedicated transport (ADR-0021); out-of-band voice (e.g. Discord) is never gated.
 - **COMMS-3** While a vessel is in *blackout*, the system shall preserve onboard crew's direct hand-flight on instruments.
 - **COMMS-4** If a vessel has no crew and no *link*, then the system shall make it uncommandable (dead-stick).
 - **COMMS-5** The system shall provide a *ground control* mode (map, telemetry, planning, relay management) with no physics authority.
-- **COMMS-6** Where a player is assigned to *ground control*, the system shall grant the program defined bonuses. *(assignment mechanism + bonus set: TBD)*
+- **COMMS-6** Where a player *claims* a *ground control* assignment (opt-in claim/release, multiple assignees allowed, none required — staffing is optional), the system shall grant program-wide bonuses while at least one player is assigned, reverting to baseline when none are: (a) higher telemetry/map refresh, (b) reduced maneuver-node/scan computation noise, (c) extended effective antenna range/margin, (d) a small *science* multiplier. Assignment grants bonuses only, never physics authority (ADR-0022).
 
 ## BUILD — construction
 
@@ -105,7 +105,7 @@ IDs are stable. Tasks cite them. Terms in *italics* are defined in [CONTEXT.md](
 
 ## Open requirements (not yet specifiable)
 
-- **COMMS-6** assignment mechanism & bonus set — needs design.
-- **In-game comms** concrete modality (text / voice / data / pings) — needs design before COMMS-2 is fully testable.
+- ~~**COMMS-6** assignment mechanism & bonus set~~ — **resolved (ADR-0022):** opt-in claim/release, multi-assignee, optional; bonuses = telemetry refresh + node/scan assist + antenna margin + science multiplier.
+- ~~**In-game comms** concrete modality~~ — **resolved (ADR-0021):** voice over a dedicated CommNet-gated channel.
 - **Player identity / join / auth** — undecided (server password? whitelist? accounts?). No requirements written yet.
 - **PROG-4 Career** contracts/funds detail — deferred past first cut.

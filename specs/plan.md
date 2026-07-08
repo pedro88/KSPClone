@@ -32,6 +32,6 @@
 ## Decisions still open in plan (block their slices, not the spec)
 
 - ~~**P-1** Snapshot wire format & delta-compression scheme.~~ **Resolved — ADR-0013** (full doubles, unreliable-sequenced snapshots + reliable-ordered events).
-- **P-2** In-game comms transport (reuse replication channel vs separate) — gated by the open spec item. *Decide before M4.*
+- ~~**P-2** In-game comms transport (reuse replication channel vs separate).~~ **Resolved — ADR-0021:** in-game comms is *voice* on a **dedicated channel** (separate from the snapshot/replication transport), server-routed over the CommNet and cut by the blackout gate.
 - **P-3** Identity/join: server password vs whitelist vs accounts. *Decide before any multi-client slice ships publicly; a dev stub is fine until M4.*
 - ~~**P-4** Floating-origin rebasing strategy when bubbles merge/split.~~ **Resolved — ADR-0012** (1024 m threshold, centroid origin, merge-keep-larger).
