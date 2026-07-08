@@ -67,6 +67,7 @@ namespace KSPClone.SimCore.Tests
 
             client.OccupyStation(WorldSeed.SeedVesselId, Station.Navigator);
             host.Poll();
+            sim.Links.Observe(WorldSeed.SeedVesselId, true, 0.0); // node compute needs a link (COMMS-2)
             client.SetManeuverNode(WorldSeed.SeedVesselId, new ManeuverNode(1000.0, progradeMps: 90.0));
             host.Poll();
 

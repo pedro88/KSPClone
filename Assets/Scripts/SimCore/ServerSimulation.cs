@@ -42,6 +42,8 @@ namespace KSPClone.SimCore
         public Comms.GroundStationRegistry CommNet { get; }
         /// <summary>Authoritative per-vessel link status with hysteresis (COMMS-1); consulted by the blackout gate.</summary>
         public Comms.LinkStatusService Links { get; }
+        /// <summary>Single chokepoint cutting networked capabilities in blackout (COMMS-2); never gates crew hand-flight (COMMS-3).</summary>
+        public Comms.BlackoutGate Blackout { get; }
 
         // Default vessel antenna until part-sourced specs exist (M4-T01 note).
         private static readonly Comms.AntennaSpec DefaultVesselAntenna = new(1e8, 1.0, relayCapable: false);
@@ -119,6 +121,7 @@ namespace KSPClone.SimCore
             Engines = new VesselEngineRegistry();
             CommNet = new Comms.GroundStationRegistry();
             Links = new Comms.LinkStatusService();
+            Blackout = new Comms.BlackoutGate(Links);
             StagingPlans = new VesselStagingRegistry();
             Staging = new StagingController(World, Bubbles, Masses, Engines, StagingPlans);
 
@@ -378,6 +381,14 @@ namespace KSPClone.SimCore
                 return false;
             }
             if (node is { } n && n.GameTime < World.Clock.GameTimeSeconds)
+            {
+                RejectedStationInputs++;
+                return false;
+            }
+            // Maneuver-node computation is a networked capability — cut in
+            // blackout (COMMS-2). The seated pilot's hand-flight is a separate,
+            // never-gated path (COMMS-3).
+            if (!Blackout.IsAvailable(vesselId, Comms.NetworkedCapability.NodeCompute))
             {
                 RejectedStationInputs++;
                 return false;

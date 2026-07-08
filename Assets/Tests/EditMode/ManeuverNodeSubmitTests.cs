@@ -26,6 +26,7 @@ namespace KSPClone.SimCore.Tests
             var sim = NewSim();
             var nav = PlayerId.New();
             sim.OccupyStation(nav, WorldSeed.SeedVesselId, Station.Navigator);
+            sim.Links.Observe(WorldSeed.SeedVesselId, true, 0.0); // node compute needs a link (COMMS-2)
 
             var node = new ManeuverNode(500.0, progradeMps: 120.0, normalMps: 10.0);
             Assert.IsTrue(sim.SubmitManeuverNode(nav, WorldSeed.SeedVesselId, node));
@@ -56,6 +57,7 @@ namespace KSPClone.SimCore.Tests
             var sim = NewSim();
             var nav = PlayerId.New();
             sim.OccupyStation(nav, WorldSeed.SeedVesselId, Station.Navigator);
+            sim.Links.Observe(WorldSeed.SeedVesselId, true, 0.0); // node compute needs a link (COMMS-2)
 
             Assert.IsTrue(sim.SubmitManeuverNode(nav, WorldSeed.SeedVesselId,
                 new ManeuverNode(500.0, progradeMps: 50.0)));
