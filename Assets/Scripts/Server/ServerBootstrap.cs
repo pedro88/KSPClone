@@ -1,5 +1,6 @@
 using UnityEngine;
 using KSPClone.SimCore;
+using KSPClone.SimCore.Comms;
 using KSPClone.Net;
 using KSPClone.Persistence;
 
@@ -82,6 +83,11 @@ namespace KSPClone.Server
             else if (_demoStartAtRest) PinSeedOrbit(world, surface: false);
 
             Sim = new ServerSimulation(world);
+            // Seed a CommNet ground station at the launch site (home planet +Y
+            // pole, where the seed craft spawns) so a craft on/near the pad is
+            // linked, and goes to blackout behind the planet (COMMS-1).
+            Sim.CommNet.Add("home", _homeBody, new Vector3d(0.0, _homeRadius, 0.0),
+                new AntennaSpec(1e9, 1.0, relayCapable: true));
             WireActivePhysics();
             WirePersistence();
 

@@ -18,7 +18,7 @@ namespace KSPClone.Client
     public sealed class CockpitHud : MonoBehaviour
     {
         private ClientBootstrap _c = null!;
-        private Texture2D _sky = null!, _ground = null!, _white = null!, _dark = null!, _green = null!, _amber = null!, _cyan = null!;
+        private Texture2D _sky = null!, _ground = null!, _white = null!, _dark = null!, _green = null!, _amber = null!, _cyan = null!, _red = null!;
 
         private void Awake() => _c = GetComponent<ClientBootstrap>();
 
@@ -37,6 +37,7 @@ namespace KSPClone.Client
             _green = Solid(new Color(0.3f, 0.9f, 0.4f));
             _amber = Solid(new Color(0.95f, 0.7f, 0.2f));
             _cyan = Solid(new Color(0.2f, 0.9f, 1f));
+            _red = Solid(new Color(0.9f, 0.3f, 0.25f));
         }
 
         private void OnGUI()
@@ -49,10 +50,23 @@ namespace KSPClone.Client
 
             EnsureTex();
             DrawThrottle();
+            DrawLink(id);
             DrawPropulsion(id);
             DrawOrbit(id);
             DrawNodeMarker(id);
             DrawHorizon(id);
+        }
+
+        // Authoritative CommNet link indicator (COMMS-1): green LINK / red
+        // BLACKOUT. In blackout the ground/relay networked capabilities are cut
+        // (COMMS-2), but a seated pilot still hand-flies (COMMS-3).
+        private void DrawLink(VesselId id)
+        {
+            var link = _c.Peer.LinkOf(id);
+            var box = new Rect(Screen.width / 2f - 60f, 8f, 120f, 22f);
+            GUI.DrawTexture(box, link.IsLinked ? _green : _red);
+            GUI.Label(new Rect(box.x + 8f, box.y + 2f, box.width, box.height),
+                link.IsLinked ? "LINK" : "BLACKOUT");
         }
 
         private void DrawPropulsion(VesselId id)

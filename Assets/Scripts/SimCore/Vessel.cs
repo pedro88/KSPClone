@@ -103,6 +103,14 @@ namespace KSPClone.SimCore
         public VesselPropulsion? Propulsion { get; set; }
 
         /// <summary>
+        /// Authoritative CommNet link status (COMMS-1), written by the server's
+        /// <see cref="Comms.LinkStatusService"/> each evaluation tick and
+        /// replicated. Gates networked capabilities in blackout (COMMS-2).
+        /// Defaults to blackout until first evaluated.
+        /// </summary>
+        public Comms.LinkState Link { get; set; } = new(Comms.LinkStatus.Blackout, 0.0);
+
+        /// <summary>
         /// Number of stages already fired on this vessel (PHYS-8). Indexes into
         /// the vessel's <see cref="StagingPlan"/>; the next staging command fires
         /// <c>Steps[StageIndex]</c> and advances this. 0 at launch.

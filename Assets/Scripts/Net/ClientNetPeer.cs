@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using KSPClone.SimCore;
+using KSPClone.SimCore.Comms;
 
 namespace KSPClone.Net
 {
@@ -50,6 +51,7 @@ namespace KSPClone.Net
         private readonly Dictionary<VesselId, VesselInterpolator> _interpolators = new();
         private readonly Dictionary<VesselId, ManeuverNode> _maneuverNodes = new();
         private readonly Dictionary<VesselId, VesselPropulsion> _propulsion = new();
+        private readonly Dictionary<VesselId, LinkState> _links = new();
 
         public ClientNetPeer(IClientTransport transport)
         {
@@ -93,6 +95,11 @@ namespace KSPClone.Net
         public bool TryGetPropulsion(VesselId id, out VesselPropulsion propulsion) =>
             _propulsion.TryGetValue(id, out propulsion);
 
+        /// <summary>The vessel's replicated authoritative link status (COMMS-1);
+        /// blackout if unknown.</summary>
+        public LinkState LinkOf(VesselId id) =>
+            _links.TryGetValue(id, out var l) ? l : new LinkState(LinkStatus.Blackout, 0.0);
+
         /// <summary>Interpolated render position of a vessel; false if none received yet.</summary>
         public bool TrySampleVessel(VesselId id, out Vector3d position)
         {
@@ -135,6 +142,9 @@ namespace KSPClone.Net
                         // Surface propulsion telemetry for the cockpit HUD.
                         if (snap.Propulsion is VesselPropulsion prop) _propulsion[snap.VesselId] = prop;
                         else _propulsion.Remove(snap.VesselId);
+
+                        // Surface the authoritative link status (COMMS-1).
+                        _links[snap.VesselId] = snap.Link;
                     }
                     SnapshotReceived?.Invoke(bundle);
                     break;

@@ -38,6 +38,13 @@ namespace KSPClone.SimCore
         /// <summary>Mass + engine specs by vessel id. Owned here (ADR-0016 craft-seed decision); populated by the host from the world seed; consumed by the injected <see cref="IBubbleStepper"/>.</summary>
         public VesselMassRegistry Masses { get; }
         public VesselEngineRegistry Engines { get; }
+        /// <summary>Always-on CommNet ground stations; seeded by the host (home body). (COMMS-1)</summary>
+        public Comms.GroundStationRegistry CommNet { get; }
+        /// <summary>Authoritative per-vessel link status with hysteresis (COMMS-1); consulted by the blackout gate.</summary>
+        public Comms.LinkStatusService Links { get; }
+
+        // Default vessel antenna until part-sourced specs exist (M4-T01 note).
+        private static readonly Comms.AntennaSpec DefaultVesselAntenna = new(1e8, 1.0, relayCapable: false);
         /// <summary>Per-vessel staging plans, built by the launch boundary (PHYS-8, BUILD-4).</summary>
         public VesselStagingRegistry StagingPlans { get; }
         /// <summary>Splits a rigid vessel at its next stage boundary (PHYS-8).</summary>
@@ -110,6 +117,8 @@ namespace KSPClone.SimCore
             Suspension = new SuspensionController(World, Bubbles, SuspendedSnapshots, _warpSafe);
             Masses = new VesselMassRegistry();
             Engines = new VesselEngineRegistry();
+            CommNet = new Comms.GroundStationRegistry();
+            Links = new Comms.LinkStatusService();
             StagingPlans = new VesselStagingRegistry();
             Staging = new StagingController(World, Bubbles, Masses, Engines, StagingPlans);
 
@@ -175,6 +184,7 @@ namespace KSPClone.SimCore
             Suspension.RunSuspensionPass(vid => _occupancy(vid)); // 6. unattended + not-safe → suspended
             _autoLimit.Tick();                             // 7. warp auto-limit (M0)
             StampPropulsion();                             // 7b. cockpit fuel/Δv telemetry
+            EvaluateLinks(now);                            // 7c. CommNet link status (COMMS-1)
             Snapshots.Tick(dtSeconds);                     // 8. emit (sees post-physics, post-transition)
         }
 
@@ -199,6 +209,22 @@ namespace KSPClone.SimCore
                 double isp = thrust > 0.0 ? ispThrust / thrust : engines[0].IspSeconds;
                 double mass = Masses.Get(v.Id)?.MassKg ?? 0.0;
                 v.Propulsion = new VesselPropulsion(prop, mass, isp, cap);
+            }
+        }
+
+        // Evaluate each vessel's CommNet link (range + occlusion) and commit it
+        // through the hysteresis service (COMMS-1). Runs every tick; the dwell is
+        // in game-time so cadence doesn't affect the committed result.
+        private void EvaluateLinks(double now)
+        {
+            var graph = Comms.CommNetGraph.Assemble(CommNet, World.Vessels.Values, World.Bodies, now, _ => DefaultVesselAntenna);
+            foreach (var v in World.Vessels.Values)
+            {
+                var nodeId = "v:" + v.Id.Value;
+                bool linked = graph.Nodes.ContainsKey(nodeId)
+                    && Comms.LinkEvaluator.Evaluate(graph, nodeId, World.Bodies, now).Linked;
+                Links.Observe(v.Id, linked, now);
+                v.Link = Links.StateOf(v.Id);
             }
         }
 

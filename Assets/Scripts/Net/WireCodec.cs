@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using KSPClone.SimCore;
+using KSPClone.SimCore.Comms;
 
 namespace KSPClone.Net
 {
@@ -76,6 +77,8 @@ namespace KSPClone.Net
                 w.Write(s.LastProcessedClientTick);
                 WriteManeuverNode(w, s.ManeuverNode);
                 WritePropulsion(w, s.Propulsion);
+                w.Write((byte)s.Link.Status);
+                w.Write(s.Link.SinceGameTime);
             }
             return ms.ToArray();
         }
@@ -101,7 +104,8 @@ namespace KSPClone.Net
                 var lastTick = r.ReadInt64();
                 var node = ReadManeuverNode(r);
                 var prop = ReadPropulsion(r);
-                vessels.Add(new VesselSnapshot(id, t, s, pos, vel, angVel, orient, lastTick, node, prop));
+                var link = new LinkState((LinkStatus)r.ReadByte(), r.ReadDouble());
+                vessels.Add(new VesselSnapshot(id, t, s, pos, vel, angVel, orient, lastTick, node, prop, link));
             }
             return new SnapshotBundle(gameTime, seq, vessels);
         }
