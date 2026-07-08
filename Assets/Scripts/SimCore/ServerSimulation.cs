@@ -46,6 +46,10 @@ namespace KSPClone.SimCore
         public Comms.BlackoutGate Blackout { get; }
         /// <summary>A crewless + link-less vessel is dead-stick (COMMS-4).</summary>
         public Comms.CommandabilityGate Commandability { get; }
+        /// <summary>Server-authoritative in-game voice routing over the CommNet (COMMS-2).</summary>
+        public Comms.CommsRouter Voice { get; }
+        /// <summary>Ground-control assignment + program bonuses (COMMS-6).</summary>
+        public Comms.GroundControlAssignment GroundControl { get; }
 
         // Default vessel antenna until part-sourced specs exist (M4-T01 note).
         private static readonly Comms.AntennaSpec DefaultVesselAntenna = new(1e8, 1.0, relayCapable: false);
@@ -129,6 +133,8 @@ namespace KSPClone.SimCore
 
             Controls = new ControlRegistry();
             Commandability = new Comms.CommandabilityGate(Controls, Links); // after Controls exists
+            Voice = new Comms.CommsRouter(Blackout);
+            GroundControl = new Comms.GroundControlAssignment();
 
             Inputs = new InputChannel(World);
             Stations = new StationDriver();
@@ -225,7 +231,11 @@ namespace KSPClone.SimCore
         // in game-time so cadence doesn't affect the committed result.
         private void EvaluateLinks(double now)
         {
-            var graph = Comms.CommNetGraph.Assemble(CommNet, World.Vessels.Values, World.Bodies, now, _ => DefaultVesselAntenna);
+            // Ground-control staffing boosts effective antenna power/margin (COMMS-6 bonus c).
+            double powerScale = 1.0 + Comms.GroundControlBonus.For(GroundControl).AntennaMarginBonus;
+            var antenna = new Comms.AntennaSpec(
+                DefaultVesselAntenna.MaxRangeMeters, DefaultVesselAntenna.PowerRating * powerScale, relayCapable: false);
+            var graph = Comms.CommNetGraph.Assemble(CommNet, World.Vessels.Values, World.Bodies, now, _ => antenna);
             foreach (var v in World.Vessels.Values)
             {
                 var nodeId = "v:" + v.Id.Value;
