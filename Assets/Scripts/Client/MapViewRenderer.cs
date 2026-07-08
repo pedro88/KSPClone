@@ -41,9 +41,12 @@ namespace KSPClone.Client
         private CelestialBodyId _focusBody = CelestialBodyId.Root;
         private Orbit? _vesselOrbit;
         private ManeuverNode? _plannedNode;
+        private CelestialBodyId? _target;
         private System.Func<double>? _gameTimeNow;
 
         private readonly List<GameObject> _rig = new();
+        // Body id -> map-local position of its dot this redraw, for screen-space picking.
+        private readonly Dictionary<CelestialBodyId, Vector3> _bodyLocal = new();
         private float _sinceRedraw;
 
         public void Bind(BodyRegistry registry, System.Func<double> gameTimeNow)
@@ -52,6 +55,25 @@ namespace KSPClone.Client
         public void SetFocus(CelestialBodyId body) { _focusBody = body; Redraw(); }
         public void SetVesselOrbit(Orbit? orbit) { _vesselOrbit = orbit; Redraw(); }
         public void SetManeuverNode(ManeuverNode? node) { _plannedNode = node; Redraw(); }
+        /// <summary>Highlight a selected destination body (null clears it).</summary>
+        public void SetTarget(CelestialBodyId? body) { _target = body; Redraw(); }
+
+        /// <summary>Pick the body whose dot is nearest <paramref name="screen"/>
+        /// (Unity screen coords) within <paramref name="pixelRadius"/>; false if none.</summary>
+        public bool TryPickBody(Camera cam, Vector2 screen, out CelestialBodyId body, float pixelRadius = 40f)
+        {
+            body = default;
+            float best = pixelRadius;
+            bool found = false;
+            foreach (var kv in _bodyLocal)
+            {
+                var sp = cam.WorldToScreenPoint(transform.TransformPoint(kv.Value));
+                if (sp.z <= 0f) continue; // behind the camera
+                float d = Vector2.Distance(new Vector2(sp.x, sp.y), screen);
+                if (d < best) { best = d; body = kv.Key; found = true; }
+            }
+            return found;
+        }
 
         /// <summary>Map scale (world metres per Unity unit) and a redraw. Set by
         /// the host to frame the focus body's neighbourhood (M6-T05).</summary>
@@ -69,6 +91,7 @@ namespace KSPClone.Client
             _sinceRedraw = 0f;
             if (_registry is null || _gameTimeNow is null) return;
             Clear();
+            _bodyLocal.Clear();
             double now = _gameTimeNow();
             var focusPos = _registry.WorldPositionOf(_focusBody, now);
 
@@ -78,9 +101,24 @@ namespace KSPClone.Client
                 var dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 dot.name = $"Map_{body.Id}";
                 dot.transform.SetParent(transform, false);
-                dot.transform.localPosition = ToMap(_registry.WorldPositionOf(body.Id, now), focusPos);
+                var local = ToMap(_registry.WorldPositionOf(body.Id, now), focusPos);
+                dot.transform.localPosition = local;
                 dot.transform.localScale = Vector3.one * Mathf.Max(0.06f, (float)(body.SoiRadius * 0.02 / metersPerUnit));
                 _rig.Add(dot);
+                _bodyLocal[body.Id] = local;
+
+                // Selected destination: a larger amber halo so it stands out.
+                if (_target == body.Id)
+                {
+                    var ring = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    ring.name = $"Map_Target_{body.Id}";
+                    Object.Destroy(ring.GetComponent<Collider>());
+                    ring.transform.SetParent(transform, false);
+                    ring.transform.localPosition = local;
+                    ring.transform.localScale = Vector3.one * 0.3f;
+                    ring.GetComponent<Renderer>().material.color = new Color(0.95f, 0.7f, 0.2f, 1f);
+                    _rig.Add(ring);
+                }
 
                 // Orbit line in the parent's frame, offset by the parent's world position.
                 if (body.OrbitAroundParent is not Orbit orbit || orbit.Eccentricity >= 1.0) continue;

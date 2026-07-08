@@ -34,6 +34,16 @@ namespace KSPClone.Client
             LeadSeconds = System.Math.Max(1.0, LeadSeconds + lead);
         }
 
+        /// <summary>Set the draft directly (e.g. from a computed transfer).</summary>
+        public void SetDraft(double leadSeconds, double progradeMps, double normalMps = 0.0, double radialOutMps = 0.0)
+        {
+            HasDraft = true;
+            LeadSeconds = System.Math.Max(1.0, leadSeconds);
+            ProgradeMps = progradeMps;
+            NormalMps = normalMps;
+            RadialOutMps = radialOutMps;
+        }
+
         public void Clear()
         {
             HasDraft = false;
