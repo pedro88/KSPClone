@@ -68,18 +68,29 @@ namespace KSPClone.Launch
             }
 
             // Pass 2: build engine modules, splitting the shared propellant pool
-            // evenly (no per-tank feed plumbing yet — a later slice). All engines
-            // thrust along the vessel +Y (matches the seed craft + the +Y-up
-            // render/attitude convention, ADR-0019), mounted just below the CoM.
+            // across engines *in proportion to each engine's mass flow* (thrust/Isp),
+            // not evenly. This makes every engine burn out simultaneously, which is
+            // exactly the assumption behind DesignStats' mass-flow-weighted effective
+            // Isp — so the launched craft's Δv/TWR match what the VAB advertised (no
+            // per-tank feed plumbing needed; real tank→engine routing is a later slice).
+            // All engines thrust along the vessel +Y (matches the seed craft + the
+            // +Y-up render/attitude convention, ADR-0019), mounted just below the CoM.
+            double totalFlow = 0.0;
+            foreach (var (_, type) in engineNodes)
+                if (type.EngineIspS > 0.0) totalFlow += type.EngineThrustN / type.EngineIspS;
+
             var engineModules = new System.Collections.Generic.List<EngineModule>();
             var engineByNode = new System.Collections.Generic.Dictionary<NodeId, EngineModule>();
-            double perEngineProp = engineNodes.Count > 0 ? propellantPool / engineNodes.Count : 0.0;
             foreach (var (nodeId, type) in engineNodes)
             {
+                double flow = type.EngineIspS > 0.0 ? type.EngineThrustN / type.EngineIspS : 0.0;
+                // Weight by mass flow; fall back to an even share if no engine has a
+                // usable Isp (degenerate content) so the pool is never dropped.
+                double share = totalFlow > 0.0 ? flow / totalFlow : 1.0 / engineNodes.Count;
                 var module = new EngineModule(
                     name: type.Id.Value, thrustNewtons: type.EngineThrustN, ispSeconds: type.EngineIspS,
                     mountLocal: new Vector3d(0, -2, 0), thrustDirLocal: new Vector3d(0, 1, 0),
-                    propellantKg: perEngineProp);
+                    propellantKg: propellantPool * share);
                 engineModules.Add(module);
                 engineByNode[nodeId] = module;
             }

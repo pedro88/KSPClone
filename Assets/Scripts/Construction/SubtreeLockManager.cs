@@ -31,7 +31,10 @@ namespace KSPClone.Construction
 
         public LockResult Claim(DesignId designId, PartTree tree, NodeId nodeId, Guid player)
         {
-            if (!tree.Contains(nodeId)) return LockResult.Deny(default); // nothing to lock
+            // No such node: an invalid/stale claim, not a real contention. HeldBy is
+            // meaningless here (Guid.Empty) — the caller never broadcasts a non-grant,
+            // so this reply stays server-local.
+            if (!tree.Contains(nodeId)) return LockResult.Deny(default);
             var designLocks = Locks(designId);
             foreach (var kv in designLocks)
             {
@@ -52,15 +55,22 @@ namespace KSPClone.Construction
             return false;
         }
 
-        /// <summary>Drop every lock a player holds across all designs (on leave/disconnect).</summary>
-        public void ReleaseAllForPlayer(Guid player)
+        /// <summary>
+        /// Drop every lock a player holds across all designs (on leave/disconnect)
+        /// and return them (designId, node) so the caller can broadcast the release
+        /// to the remaining editors (M3-T07).
+        /// </summary>
+        public IReadOnlyList<(DesignId DesignId, NodeId NodeId)> ReleaseAllForPlayer(Guid player)
         {
-            foreach (var d in _locks.Values)
+            var released = new List<(DesignId, NodeId)>();
+            foreach (var kvDesign in _locks)
             {
+                var d = kvDesign.Value;
                 var drop = new List<NodeId>();
                 foreach (var kv in d) if (kv.Value == player) drop.Add(kv.Key);
-                foreach (var n in drop) d.Remove(n);
+                foreach (var n in drop) { d.Remove(n); released.Add((kvDesign.Key, n)); }
             }
+            return released;
         }
 
         public bool TryGetHolder(DesignId designId, NodeId nodeId, out Guid holder)
@@ -102,6 +112,9 @@ namespace KSPClone.Construction
             }
         }
 
+        // A lock on any ancestor covers the whole subtree, so a node added under a
+        // locked parent (AddPartOp targets ParentNodeId) is covered for its own
+        // later ops too: the walk from the new child reaches the locked ancestor.
         private static (NodeId lockNode, Guid holder)? FindCovering(
             Dictionary<NodeId, Guid> designLocks, PartTree tree, NodeId node)
         {

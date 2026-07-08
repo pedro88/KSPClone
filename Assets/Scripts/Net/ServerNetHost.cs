@@ -1,3 +1,5 @@
+#nullable enable annotations
+
 using System.Collections.Generic;
 using KSPClone.SimCore;
 
@@ -18,11 +20,12 @@ namespace KSPClone.Net
         private readonly Dictionary<int, PlayerId> _peerToPlayer = new();
         private readonly Dictionary<PlayerId, int> _playerToPeer = new();
 
-        public ServerNetHost(IServerTransport transport, ServerSimulation sim)
+        public ServerNetHost(IServerTransport transport, ServerSimulation sim,
+            KSPClone.Construction.IDesignPersistence? designPersistence = null)
         {
             _transport = transport;
             _sim = sim;
-            _vab = new ServerVabHost(sim, SendToPlayer);
+            _vab = new ServerVabHost(sim, SendToPlayer, designPersistence);
             _transport.PeerConnected += OnPeerConnected;
             _transport.PeerDisconnected += OnPeerDisconnected;
             _transport.Received += OnReceived;

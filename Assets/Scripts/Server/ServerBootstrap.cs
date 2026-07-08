@@ -39,6 +39,7 @@ namespace KSPClone.Server
         public ServerSimulation Sim { get; private set; }
 
         private WorldRepository _repo;
+        private DesignStore _designStore; // VAB Design durability (M3-T05); null when DB unreachable
         private PersistenceEventSink _persistence;
         private LiteNetLibServerTransport _transport;
         private ServerNetHost _host;
@@ -71,7 +72,7 @@ namespace KSPClone.Server
 
             _transport = new LiteNetLibServerTransport();
             _transport.Start(_port);
-            _host = new ServerNetHost(_transport, Sim);
+            _host = new ServerNetHost(_transport, Sim, _designStore);
 
             Debug.Log($"[server] spine up: {world.Vessels.Count} vessel(s), " +
                       $"gameTime={world.Clock.GameTimeSeconds:F1}, " +
@@ -222,6 +223,8 @@ namespace KSPClone.Server
             {
                 _repo = new WorldRepository(_connectionString);
                 _repo.Migrate();
+                _designStore = new DesignStore(_connectionString);
+                _designStore.Migrate(); // VAB Design tables (M3-T05)
                 return new WorldRestorer(_repo).RestoreOrSeed(bodies, WorldSeed.Seed);
             }
             catch (System.Exception e)
@@ -229,6 +232,7 @@ namespace KSPClone.Server
                 // No DB reachable: run the living universe in-memory (no durability).
                 Debug.LogWarning($"[server] Postgres unavailable ({e.Message}); seeding in-memory, persistence disabled.");
                 _repo = null;
+                _designStore = null;
                 var world = new SimWorld(bodies);
                 WorldSeed.Seed(world);
                 return world;

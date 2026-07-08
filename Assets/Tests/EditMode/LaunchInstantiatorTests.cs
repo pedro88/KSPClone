@@ -95,6 +95,51 @@ namespace KSPClone.SimCore.Tests
         }
 
         [Test]
+        public void Launch_SplitsPropellant_ProportionalToMassFlow()
+        {
+            // pod → tank(2000 kg) with two engines of equal thrust but different
+            // Isp. Mass flow ∝ thrust/Isp, so the higher-Isp engine (lower flow)
+            // must receive *less* propellant — both then burn out together, which
+            // is exactly the assumption behind DesignStats' effective Isp, so the
+            // launched craft's Δv matches the VAB figure. An even split would not.
+            var engLo = new PartTypeId("eng-lo-isp");
+            var engHi = new PartTypeId("eng-hi-isp");
+            var catalog = new PartCatalog(new[]
+            {
+                new PartType(Pod, 800.0),
+                new PartType(Tank, 100.0, propellantKg: 2000.0, category: "fuel_tank"),
+                new PartType(engLo, 300.0, engineThrustN: 200_000.0, engineIspS: 200.0, category: "engine"),
+                new PartType(engHi, 300.0, engineThrustN: 200_000.0, engineIspS: 400.0, category: "engine"),
+            });
+
+            var d = Design.Create(DesignId.New(), "twin", Pod);
+            var tank = d.AllocateNodeId();
+            d.Tree.Add(new PartNode(tank, Tank, d.RootNodeId, "bottom", PartPose.Identity));
+            var eLo = d.AllocateNodeId();
+            d.Tree.Add(new PartNode(eLo, engLo, tank, "b1", PartPose.Identity));
+            var eHi = d.AllocateNodeId();
+            d.Tree.Add(new PartNode(eHi, engHi, tank, "b2", PartPose.Identity));
+
+            var engines = new VesselEngineRegistry();
+            var res = LaunchInstantiator.Launch(d, catalog,
+                new Orbit(7_000_000.0, 0, 0, 0, 0, 0, 0, CelestialBodyId.Planet),
+                new SimWorld(), new VesselMassRegistry(), engines);
+
+            Assert.AreEqual(2, res.EngineCount);
+            var mods = engines.EnginesFor(res.Vessel.Id)!;
+            double propLo = 0.0, propHi = 0.0;
+            foreach (var m in mods)
+            {
+                if (m.IspSeconds == 200.0) propLo = m.PropellantMassKg;
+                else if (m.IspSeconds == 400.0) propHi = m.PropellantMassKg;
+            }
+            // flow_lo=1000, flow_hi=500, total=1500 → 2/3 vs 1/3 of the 2000 kg pool.
+            Assert.AreEqual(2000.0 * 2.0 / 3.0, propLo, 1e-6, "low-Isp engine (higher flow) gets 2/3");
+            Assert.AreEqual(2000.0 * 1.0 / 3.0, propHi, 1e-6, "high-Isp engine (lower flow) gets 1/3");
+            Assert.AreEqual(2000.0, propLo + propHi, 1e-6, "total propellant conserved");
+        }
+
+        [Test]
         public void Launch_TwoVessels_FromSameDesign_AreDistinct()
         {
             var d = ThreePartDesign();

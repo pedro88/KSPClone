@@ -4,6 +4,7 @@
     "references": [
         "KSPClone.SimCore",
         "KSPClone.Net",
+        "KSPClone.Construction",
         "KSPClone.Persistence",
         "KSPClone.Terrain"
     ],

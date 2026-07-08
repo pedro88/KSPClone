@@ -34,14 +34,16 @@ namespace KSPClone.Construction
         private readonly DesignRegistry _registry;
         private readonly DesignEditorSessions _sessions;
         private readonly IEditOpSink _sink;
+        private readonly IDesignPersistence? _persistence;
 
         public DesignEditCoordinator(DesignEditService service, DesignRegistry registry,
-            DesignEditorSessions sessions, IEditOpSink sink)
+            DesignEditorSessions sessions, IEditOpSink sink, IDesignPersistence? persistence = null)
         {
             _service = service;
             _registry = registry;
             _sessions = sessions;
             _sink = sink;
+            _persistence = persistence;
         }
 
         /// <summary>Register a player as an editor of a Design and send them the resync baseline.</summary>
@@ -63,6 +65,10 @@ namespace KSPClone.Construction
             _sink.Ack(player, designId, clientTempId, result);
             if (result.IsApplied && _registry.TryGetLog(designId, out var log) && log.Count > 0)
                 _sink.Broadcast(_sessions.Members(designId), designId, log.Ops[log.Count - 1]);
+            // Write-through the accepted mutation so the Design survives restart
+            // (M3-T05, BUILD-1/2). No-op when persistence is disabled (in-memory run).
+            if (result.IsApplied && _registry.TryGet(designId, out var design))
+                _persistence?.Save(design);
             return result;
         }
     }

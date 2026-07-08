@@ -28,14 +28,21 @@ namespace KSPClone.Net
         private readonly DesignEditService _service;
         private readonly DesignEditCoordinator _coordinator;
 
-        public ServerVabHost(ServerSimulation sim, Action<Guid, byte[]> sendToPlayer)
+        public ServerVabHost(ServerSimulation sim, Action<Guid, byte[]> sendToPlayer,
+            IDesignPersistence? persistence = null)
         {
             _sim = sim;
             _sendToPlayer = sendToPlayer;
             _service = new DesignEditService(_registry) { PreApplyGate = _locks.CheckOp };
-            _coordinator = new DesignEditCoordinator(_service, _registry, _sessions, this);
-            // Seed the shared demo Design so every client has something to join.
-            _registry.Register(StockParts.CreateDemoDesign());
+            _coordinator = new DesignEditCoordinator(_service, _registry, _sessions, this, persistence);
+            // Rehydrate persisted Designs first (M3-T05, BUILD-1/2): a restart must
+            // restore the same trees + seqs, not start empty.
+            if (persistence != null)
+                foreach (var d in persistence.LoadAll()) _registry.Register(d);
+            // Seed the shared demo Design only if it wasn't restored, so every
+            // client always has the well-known DemoDesignId to join.
+            if (!_registry.Contains(StockParts.DemoDesignId))
+                _registry.Register(StockParts.CreateDemoDesign());
         }
 
         /// <summary>Route one Design-channel message (player resolved from the connection).</summary>
@@ -67,10 +74,14 @@ namespace KSPClone.Net
 
         public void OnPlayerDisconnect(Guid player)
         {
-            _locks.ReleaseAllForPlayer(player);
+            // Capture what the leaver held, drop the player from the sessions, then
+            // tell the *remaining* editors each lock is free (M3-T07 step 4: others
+            // see the hint release immediately, not only after a re-join).
+            var released = _locks.ReleaseAllForPlayer(player);
             _sessions.LeaveAll(player);
-            // (Lock-release broadcasts on disconnect are omitted for M3; clients
-            // re-sync lock state on their next snapshot/join.)
+            foreach (var (designId, nodeId) in released)
+                BroadcastToSession(designId,
+                    DesignWireCodec.EncodeLockBroadcast(new LockBroadcastMessage(designId, nodeId, default, false)));
         }
 
         private void ClaimLock(Guid player, LockRequestMessage m)

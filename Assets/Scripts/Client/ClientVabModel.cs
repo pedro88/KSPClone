@@ -76,7 +76,14 @@ namespace KSPClone.Client
         private void OnSnapshot(DesignSnapshotMessage s)
         {
             var tree = DesignWireCodec.BuildTree(s);
-            var design = Design.Restore(s.DesignId, "", tree, nextNodeId: 1, appliedSeq: s.Seq);
+            // Derive the node-id cursor from the tree (max id + 1) instead of a
+            // hard-coded 1: the client never allocates NodeIds today (AddPart sends
+            // NodeId(0); the server assigns), but this keeps the replica internally
+            // consistent if a client-side temp-id cache is ever added.
+            long nextNodeId = 1;
+            foreach (var id in tree.Subtree(tree.Root))
+                if (id.Value >= nextNodeId) nextNodeId = id.Value + 1;
+            var design = Design.Restore(s.DesignId, "", tree, nextNodeId, appliedSeq: s.Seq);
             Replica = new DesignReplica(design, s.RootPartType, s.Seq);
         }
 

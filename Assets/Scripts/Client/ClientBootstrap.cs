@@ -67,6 +67,10 @@ namespace KSPClone.Client
             VabOpen = false;    // launching drops you into flight — close the build
                                 // screen so pilot input (and the thrust plume) live again
             _renderer?.Clear(); // re-pin the ground pad to the new craft
+            // Switch local control to the new craft. Occupying its Pilot is a
+            // hot-swap: the server's ControlRegistry.Occupy vacates our previous
+            // seat (the seed vessel) first, so we never actually hold two Pilot
+            // seats (CREW-3, one player one station).
             Flight.Control(m.VesselId);
             Peer.OccupyStation(m.VesselId, Station.Pilot);
             // Render the launched craft as its assembled parts (M3 modelling).

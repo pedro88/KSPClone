@@ -17,11 +17,28 @@ namespace KSPClone.Persistence
     /// Op-log-as-audit (a design_op table) is deferred; the folded tree + seq is
     /// the restore-of-record, which reproduces the identical tree and next seq.
     /// </summary>
-    public sealed class DesignStore
+    public sealed class DesignStore : IDesignPersistence
     {
         private readonly string _connectionString;
 
         public DesignStore(string connectionString) => _connectionString = connectionString;
+
+        // --- IDesignPersistence (the seam Net/Server wire against) ---
+
+        /// <summary>Write-through on each accepted op (M3-T05 acceptance).</summary>
+        public void Save(Design design) => UpsertDesign(design);
+
+        /// <summary>Rehydrate every persisted Design on startup, so the registry is not empty after a restart.</summary>
+        public IReadOnlyList<Design> LoadAll()
+        {
+            var designs = new List<Design>();
+            foreach (var id in LoadDesignIds())
+            {
+                var d = LoadDesign(id);
+                if (d != null) designs.Add(d);
+            }
+            return designs;
+        }
 
         public void Migrate()
         {

@@ -78,6 +78,24 @@ namespace KSPClone.Construction.Tests
         }
 
         [Test]
+        public void ReleaseAllForPlayer_ReturnsReleasedLocks_ForBroadcast()
+        {
+            // The disconnect path must surface what it dropped so the host can
+            // broadcast the release to remaining editors (M3-T07 step 4).
+            var (_, d, _, upper, _) = Setup();
+            var mgr = new SubtreeLockManager();
+            var A = Guid.NewGuid();
+            mgr.Claim(d.Id, d.Tree, upper, A);
+
+            var released = mgr.ReleaseAllForPlayer(A);
+            Assert.AreEqual(1, released.Count);
+            Assert.AreEqual(d.Id, released[0].DesignId);
+            Assert.AreEqual(upper, released[0].NodeId);
+
+            Assert.AreEqual(0, mgr.ReleaseAllForPlayer(A).Count, "nothing left to release");
+        }
+
+        [Test]
         public void ForeignEditOp_InLockedSubtree_Rejected_HoldersOwnApplies()
         {
             var (_, d, svc, upper, inner) = Setup();
