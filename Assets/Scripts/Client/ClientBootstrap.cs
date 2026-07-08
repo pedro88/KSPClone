@@ -117,6 +117,13 @@ namespace KSPClone.Client
             if (Input.GetKeyDown(KeyCode.M)) ToggleMap();
             if (MapOpen)
             {
+                // Scroll zooms the orthographic map camera (multiplicative so it
+                // feels even across scales). Right-drag not needed — top-down.
+                float scroll = Input.mouseScrollDelta.y;
+                if (scroll != 0f && _mapCamera != null)
+                    _mapCamera.orthographicSize = Mathf.Clamp(
+                        _mapCamera.orthographicSize * Mathf.Pow(0.85f, scroll), 0.5f, 4000f);
+
                 _mapFeedTimer += Time.unscaledDeltaTime;
                 if (_mapFeedTimer >= 0.5f) { _mapFeedTimer = 0f; FeedMap(); }
                 return;
@@ -181,6 +188,7 @@ namespace KSPClone.Client
             _mapCamera = camGo.AddComponent<Camera>();
             _mapCamera.orthographic = true;
             _mapCamera.orthographicSize = 6f;
+            _mapCamera.cullingMask = 1 << MapViewRenderer.MapLayer; // only the map rig, not the flight scene
             _mapCamera.clearFlags = CameraClearFlags.SolidColor;
             _mapCamera.backgroundColor = new Color(0.02f, 0.03f, 0.05f);
             // Look down +Z at the map plane (orbits sit near the XY plane, i≈0).
@@ -189,11 +197,17 @@ namespace KSPClone.Client
             _mapCamera.nearClipPlane = 0.01f;
             _mapCamera.farClipPlane = 5000f;
             camGo.SetActive(false);
+
+            // Keep the map rig out of the flight camera (the objects persist in
+            // the scene on the map layer even after the map is closed).
+            if (_flightCamera != null) _flightCamera.cullingMask &= ~(1 << MapViewRenderer.MapLayer);
         }
 
         // Feed the map from authoritative state: focus the controlled vessel's
-        // SOI parent, draw its current orbit (from the handshake elements) and
-        // the replicated maneuver node. Scale frames the parent's SOI.
+        // SOI parent, draw its LIVE orbit (recovered from the replicated state
+        // vector, not the stale handshake elements — the handshake orbit is the
+        // spawn pose and never tracks a flown/active vessel) and the maneuver
+        // node. Scale = parent radius per unit; the scroll wheel zooms.
         private void FeedMap()
         {
             if (_map == null) return;
@@ -201,25 +215,52 @@ namespace KSPClone.Client
             Orbit? vesselOrbit = null;
             ManeuverNode? node = null;
 
-            if (Flight.ControlledVesselId is VesselId id)
+            if (Flight.ControlledVesselId is VesselId id &&
+                Peer.World.Vessels.TryGetValue(id, out var hv))
             {
-                if (Peer.World.Vessels.TryGetValue(id, out var hv))
-                {
-                    vesselOrbit = hv.Orbit;
-                    focus = hv.Orbit.ParentBody;
-                }
+                focus = hv.Orbit.ParentBody;
+                vesselOrbit = LiveOrbit(id, hv.Orbit.ParentBody) ?? hv.Orbit;
+
                 // A local draft (being edited) previews over the replicated node
                 // until it is committed (Art. 7 / NAV-2).
                 if (_nav.HasDraft) node = _nav.Build(Flight.ServerGameTime);
                 else if (Peer.TryGetManeuverNode(id, out var n)) node = n;
             }
 
-            double soi = _seedBodies.TryGet(focus, out var b) ? b.SoiRadius : 1e9;
-            if (double.IsInfinity(soi) || soi > 1e20) soi = 5e9; // star focus fallback
-            _map.SetScale(soi / 4.0);
+            // 1 unit = the focus body's radius, so the vessel's orbit is on the
+            // order of a few units and visible; scroll zoom does the rest.
+            double mpu = _seedBodies.TryGet(focus, out var b) && b.Radius > 0.0 ? b.Radius : 6e5;
+            _map.SetScale(mpu);
             _map.SetFocus(focus);
             _map.SetVesselOrbit(vesselOrbit);
             _map.SetManeuverNode(node);
+        }
+
+        // Recover the controlled vessel's live orbit around its SOI parent from
+        // the predicted world state (same inputs as the cockpit orbit readout),
+        // so the map tracks the flown trajectory. Null if not yet positioned or
+        // the state is hyperbolic (StateVectorToOrbit is elliptic-only).
+        private Orbit? LiveOrbit(VesselId id, CelestialBodyId parent)
+        {
+            var pos = Flight.ControlledState.Position;
+            if (pos.LengthSquared < 1.0) return null;
+            if (!_seedBodies.TryGet(parent, out var body)) return null;
+
+            double t = Flight.ServerGameTime;
+            var parentPos = _seedBodies.WorldPositionOf(parent, t);
+            var parentVel = Vector3d.Zero;
+            if (body.OrbitAroundParent is Orbit po)
+            {
+                var (_, _, _, wv) = KeplerPropagator.WorldFrameStateAt(po, t, _seedBodies);
+                parentVel = wv;
+            }
+            try
+            {
+                return StateVectorToOrbit.Convert(
+                    pos - parentPos, Flight.ControlledState.Velocity - parentVel,
+                    body.GravParameterMu, t, parent);
+            }
+            catch (System.NotSupportedException) { return null; }
         }
 
         // Node editor overlay (M6-T06). Shown only while the map is open. The

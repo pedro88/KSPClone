@@ -20,6 +20,10 @@ namespace KSPClone.Client
     /// </summary>
     public sealed class MapViewRenderer : MonoBehaviour
     {
+        // Dedicated layer so the map camera renders ONLY the map rig, never the
+        // flight scene (capsule, ground plane, dust) that shares the scene.
+        public const int MapLayer = 30;
+
         [SerializeField] private double metersPerUnit = 1e8;
         [SerializeField] private float lineWidth = 0.02f;
         [SerializeField] private float redrawIntervalSeconds = 1.0f;
@@ -89,8 +93,17 @@ namespace KSPClone.Client
 
             if (_plannedNode is ManeuverNode node && _vesselOrbit is Orbit current)
             {
-                var post = node.Apply(current, _registry);
-                DrawPrediction(post, node.GameTime, focusPos, "Node", dashed: true);
+                // A large burn can push the post-burn conic hyperbolic;
+                // StateVectorToOrbit is elliptic-only and throws. Draw the node
+                // marker regardless, but skip the post-burn trajectory in that
+                // case rather than letting the whole map redraw abort.
+                try
+                {
+                    var post = node.Apply(current, _registry);
+                    DrawPrediction(post, node.GameTime, focusPos, "Node", dashed: true);
+                }
+                catch (System.NotSupportedException) { /* hyperbolic post-burn: no elliptic preview */ }
+
                 var (nodePos, _) = KeplerPropagator.StateAt(current, node.GameTime, _registry);
                 var parentPos = _registry.WorldPositionOf(current.ParentBody, now);
                 var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -101,6 +114,9 @@ namespace KSPClone.Client
                 marker.GetComponent<Renderer>().material.color = Color.cyan;
                 _rig.Add(marker);
             }
+
+            // Confine everything to the map layer so only the map camera sees it.
+            foreach (var go in _rig) go.layer = MapLayer;
         }
 
         private void DrawPrediction(Orbit start, double from, Vector3d focusPos, string tag, bool dashed = false)
