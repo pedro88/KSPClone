@@ -44,6 +44,8 @@ namespace KSPClone.SimCore
         public Comms.LinkStatusService Links { get; }
         /// <summary>Single chokepoint cutting networked capabilities in blackout (COMMS-2); never gates crew hand-flight (COMMS-3).</summary>
         public Comms.BlackoutGate Blackout { get; }
+        /// <summary>A crewless + link-less vessel is dead-stick (COMMS-4).</summary>
+        public Comms.CommandabilityGate Commandability { get; }
 
         // Default vessel antenna until part-sourced specs exist (M4-T01 note).
         private static readonly Comms.AntennaSpec DefaultVesselAntenna = new(1e8, 1.0, relayCapable: false);
@@ -126,6 +128,8 @@ namespace KSPClone.SimCore
             Staging = new StagingController(World, Bubbles, Masses, Engines, StagingPlans);
 
             Controls = new ControlRegistry();
+            Commandability = new Comms.CommandabilityGate(Controls, Links); // after Controls exists
+
             Inputs = new InputChannel(World);
             Stations = new StationDriver();
             // A vessel is "attended" iff any of its stations is occupied; the
@@ -180,7 +184,8 @@ namespace KSPClone.SimCore
             _soiTransition.ApplyDue(now);                  // 1. on-rails SOI re-parent (M0)
             Promotion.RunPass(now);                        // 2. on-rails → active-physics
             BubbleManager.RunClusteringPass(World.Vessels.Values); // 3. assign / merge / split bubbles
-            Stations.Tick(World.Vessels.Values, Controls, dtSeconds); // 3b. automation fills unoccupied stations (CREW-4)
+            Stations.Tick(World.Vessels.Values, Controls, dtSeconds,
+                id => Commandability.IsCommandable(id)); // 3b. automation (CREW-4); dead-stick if uncommandable (COMMS-4)
             _stepper.Step(dtSeconds);                      // 4. active-physics integration (injected)
             DrainStageQueue();                             // 4b. fire queued stage separations (PHYS-8)
             Demotion.RunPass();                            // 5. unattended + warp-safe → on-rails
