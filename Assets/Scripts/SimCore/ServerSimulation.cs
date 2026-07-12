@@ -440,7 +440,31 @@ namespace KSPClone.SimCore
                 RejectedStationInputs++;
                 return false;
             }
-            vessel.ManeuverNode = node;
+            // Single-node wire path: replace the whole plan with this node (or
+            // clear it). The multi-node plan path is SubmitManeuverNodes.
+            vessel.SetManeuverNodes(node is { } single ? new[] { single } : System.Array.Empty<ManeuverNode>());
+            return true;
+        }
+
+        /// <summary>
+        /// Replace a vessel's whole *maneuver-node* plan (NAV-1, node chaining).
+        /// Navigator-gated and NodeCompute-gated exactly like
+        /// <see cref="SubmitManeuverNode"/>; every node must be in the future.
+        /// The server is the sole author (NET-1); a client only requests this.
+        /// </summary>
+        public bool SubmitManeuverNodes(PlayerId player, VesselId vesselId, IReadOnlyList<ManeuverNode> nodes)
+        {
+            var owningStation = StationSystemMap.OwnerOf(ControllableSystem.ManeuverNode);
+            var occupant = Controls.Owner(vesselId, owningStation);
+            if (occupant is not { } o || !o.Equals(player)) { RejectedStationInputs++; return false; }
+            if (!World.Vessels.TryGetValue(vesselId, out var vessel)) { RejectedStationInputs++; return false; }
+            double now = World.Clock.GameTimeSeconds;
+            foreach (var n in nodes)
+                if (n.GameTime < now) { RejectedStationInputs++; return false; }
+            if (!Blackout.IsAvailable(vesselId, Comms.NetworkedCapability.NodeCompute))
+            { RejectedStationInputs++; return false; }
+
+            vessel.SetManeuverNodes(nodes);
             return true;
         }
     }

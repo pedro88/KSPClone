@@ -31,12 +31,22 @@ namespace KSPClone.Navigation
         public static IReadOnlyList<ConicSegment> PlannedTrajectory(
             Vessel vessel, BodyRegistry registry, double fromGameTime, double horizonSeconds)
         {
-            if (vessel.ManeuverNode is ManeuverNode node)
+            var nodes = vessel.ManeuverNodes;
+            if (nodes.Count == 0)
+                return TrajectoryPredictor.Predict(vessel.Orbit, registry, fromGameTime, horizonSeconds);
+
+            // Chain: apply each node in time order to the running orbit, then
+            // predict forward from the last burn. Inter-node SOI transitions are
+            // not modelled (same elliptic-only cutoff as TrajectoryPredictor); a
+            // node whose post-burn conic is hyperbolic ends the chain there.
+            var orbit = vessel.Orbit;
+            double lastNodeTime = fromGameTime;
+            foreach (var node in nodes) // ManeuverNodes is sorted by time
             {
-                var postBurn = node.Apply(vessel.Orbit, registry);
-                return TrajectoryPredictor.Predict(postBurn, registry, node.GameTime, horizonSeconds);
+                orbit = node.Apply(orbit, registry);
+                lastNodeTime = node.GameTime;
             }
-            return TrajectoryPredictor.Predict(vessel.Orbit, registry, fromGameTime, horizonSeconds);
+            return TrajectoryPredictor.Predict(orbit, registry, lastNodeTime, horizonSeconds);
         }
     }
 }

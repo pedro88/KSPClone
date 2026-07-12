@@ -91,10 +91,8 @@ namespace KSPClone.SimCore.Tests
             var reg = EarthMoon();
             var world = new SimWorld(reg);
             var v = new Vessel(VesselId.New(),
-                new Orbit(6_671_000.0, 0.0, 0, 0, 0, 0, 0, CelestialBodyId.Planet))
-            {
-                ManeuverNode = new ManeuverNode(3600.0, progradeMps: 50.0),
-            };
+                new Orbit(6_671_000.0, 0.0, 0, 0, 0, 0, 0, CelestialBodyId.Planet));
+            v.SetManeuverNodes(new[] { new ManeuverNode(3600.0, progradeMps: 50.0) });
             world.RegisterVessel(v);
 
             var pois = new PoiRegistry();
@@ -107,7 +105,7 @@ namespace KSPClone.SimCore.Tests
             Assert.AreEqual(3600.0, e.Value.GameTime, 1e-9);
 
             // Clearing the node drops its POI on the next rescan (registry rebuilt).
-            v.ManeuverNode = null;
+            v.SetManeuverNodes(System.Array.Empty<ManeuverNode>());
             Assert.AreEqual(0, scanner.RescanAll());
             Assert.AreEqual(0, pois.All.Count);
         }

@@ -51,12 +51,15 @@ namespace KSPClone.SimCore
                 // it (NAV-5, TIME-4). Registered for any vessel (a node can be set
                 // while active-physics too); clearing the node drops the POI on the
                 // next rescan since the registry is rebuilt each pass.
-                if (v.ManeuverNode is ManeuverNode node
-                    && node.GameTime > now && node.GameTime <= now + _lookAheadSeconds)
+                // Every future node in the chain is a POI (node chaining, NAV-5).
+                foreach (var node in v.ManeuverNodes)
                 {
-                    _pois.Add(new Poi(PoiType.ManeuverNode, node.GameTime, v.Id,
-                        v.Orbit.ParentBody, v.Orbit.ParentBody));
-                    count++;
+                    if (node.GameTime > now && node.GameTime <= now + _lookAheadSeconds)
+                    {
+                        _pois.Add(new Poi(PoiType.ManeuverNode, node.GameTime, v.Id,
+                            v.Orbit.ParentBody, v.Orbit.ParentBody));
+                        count++;
+                    }
                 }
             }
             return count;

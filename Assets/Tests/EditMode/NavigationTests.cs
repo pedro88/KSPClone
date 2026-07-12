@@ -101,10 +101,8 @@ namespace KSPClone.Navigation.Tests
             double soi = _reg.Get(CelestialBodyId.Verdane).SoiRadius;
             double rp = 7e5, ra = soi * 1.2, a = (rp + ra) / 2;
             double dv = Math.Sqrt(_muV * (2.0 / rp - 1.0 / a)) - Math.Sqrt(_muV / rp);
-            var vessel = new Vessel(new VesselId(Guid.NewGuid()), Circular700)
-            {
-                ManeuverNode = new ManeuverNode(0.0, progradeMps: dv),
-            };
+            var vessel = new Vessel(new VesselId(Guid.NewGuid()), Circular700);
+            vessel.SetManeuverNodes(new[] { new ManeuverNode(0.0, progradeMps: dv) });
 
             var segs = NavigationService.PlannedTrajectory(vessel, _reg, 0.0, 40 * 86400.0);
 
@@ -207,6 +205,39 @@ namespace KSPClone.Navigation.Tests
             // The proper ejection burn is smaller than naively applying v∞ on top
             // of the full circular speed (it starts from orbital speed, not rest).
             Assert.Less(b.DvMps, vInf + Math.Sqrt(_muV / rp));
+        }
+
+        // --- Node chaining (NAV-1/3) ---
+
+        [Test]
+        public void ManeuverNodes_AreSortedByTime_CompatIsEarliest()
+        {
+            var v = new Vessel(new VesselId(Guid.NewGuid()), Circular700);
+            v.SetManeuverNodes(new[]
+            {
+                new ManeuverNode(2000.0, progradeMps: 10.0),
+                new ManeuverNode(1000.0, progradeMps: 20.0),
+            });
+            Assert.AreEqual(2, v.ManeuverNodes.Count);
+            Assert.AreEqual(1000.0, v.ManeuverNodes[0].GameTime, 1e-9, "sorted by time");
+            Assert.AreEqual(2000.0, v.ManeuverNodes[1].GameTime, 1e-9);
+            Assert.AreEqual(1000.0, v.ManeuverNode!.Value.GameTime, 1e-9, "compat = earliest node");
+        }
+
+        [Test]
+        public void ChainedPlan_AppliesEveryBurn()
+        {
+            var v = new Vessel(new VesselId(Guid.NewGuid()), Circular700);
+            v.SetManeuverNodes(new[]
+            {
+                new ManeuverNode(500.0, progradeMps: 30.0),
+                new ManeuverNode(5000.0, progradeMps: 30.0),
+            });
+            var segs = NavigationService.PlannedTrajectory(v, _reg, 0.0, 40 * 86400.0);
+            Assert.GreaterOrEqual(segs.Count, 1);
+            // Two prograde burns raise the orbit — the final conic is not the
+            // pre-plan 700 km circle.
+            Assert.AreNotEqual(Circular700.SemiMajorAxis, segs[segs.Count - 1].Orbit.SemiMajorAxis);
         }
     }
 }

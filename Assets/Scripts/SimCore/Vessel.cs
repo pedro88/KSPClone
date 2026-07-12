@@ -1,5 +1,7 @@
 #nullable enable annotations
 
+using System.Collections.Generic;
+
 namespace KSPClone.SimCore
 {
     public sealed class Vessel
@@ -98,13 +100,29 @@ namespace KSPClone.SimCore
         public Vector3d AttitudeCommand { get; set; }
 
         /// <summary>
-        /// The vessel's active *maneuver node* (NAV-1/2), or null if none.
-        /// Authoritative state owned by the Navigator station (CREW-1); written
-        /// only by <see cref="ServerSimulation.SubmitManeuverNode"/>, never by a
-        /// client. Its time is registered as a POI (NAV-5) and it drives the
-        /// replicated *planned trajectory* the map view renders (NAV-3/4).
+        /// The vessel's ordered *maneuver-node* plan (NAV-1/2), earliest first —
+        /// a chain of burns (ejection → correction → capture). Authoritative
+        /// state owned by the Navigator station (CREW-1); written only by
+        /// <see cref="ServerSimulation.SubmitManeuverNode"/> via
+        /// <see cref="SetManeuverNodes"/>, never by a client. Each node's time is
+        /// a POI (NAV-5) and the chain drives the replicated *planned trajectory*
+        /// the map renders (NAV-3/4).
         /// </summary>
-        public ManeuverNode? ManeuverNode { get; set; }
+        private readonly List<ManeuverNode> _maneuverNodes = new();
+        public IReadOnlyList<ManeuverNode> ManeuverNodes => _maneuverNodes;
+
+        /// <summary>Replace the whole plan (server-authoritative), kept sorted by time.</summary>
+        public void SetManeuverNodes(IEnumerable<ManeuverNode> nodes)
+        {
+            _maneuverNodes.Clear();
+            _maneuverNodes.AddRange(nodes);
+            _maneuverNodes.Sort((a, b) => a.GameTime.CompareTo(b.GameTime));
+        }
+
+        /// <summary>The earliest (next) node, or null — a compatibility read for
+        /// single-node consumers (cockpit next-node marker, the pre-chaining wire
+        /// snapshot field).</summary>
+        public ManeuverNode? ManeuverNode => _maneuverNodes.Count > 0 ? _maneuverNodes[0] : (ManeuverNode?)null;
 
         /// <summary>
         /// Replicated propulsion telemetry (fuel/mass/Isp) for the cockpit HUD,
