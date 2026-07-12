@@ -49,7 +49,9 @@ namespace KSPClone.Net
 
         private readonly IClientTransport _transport;
         private readonly Dictionary<VesselId, VesselInterpolator> _interpolators = new();
-        private readonly Dictionary<VesselId, ManeuverNode> _maneuverNodes = new();
+        private readonly Dictionary<VesselId, ManeuverNode> _maneuverNodes = new();      // next node (cockpit)
+        private readonly Dictionary<VesselId, IReadOnlyList<ManeuverNode>> _maneuverPlans = new(); // full chain (map)
+        private static readonly IReadOnlyList<ManeuverNode> _noNodes = new ManeuverNode[0];
         private readonly Dictionary<VesselId, VesselPropulsion> _propulsion = new();
         private readonly Dictionary<VesselId, LinkState> _links = new();
 
@@ -88,10 +90,20 @@ namespace KSPClone.Net
         public void SetManeuverNode(VesselId vesselId, ManeuverNode? node) =>
             _transport.Send(WireCodec.EncodeSetManeuverNode(new SetManeuverNodeMessage(vesselId, node)));
 
-        /// <summary>The vessel's replicated authoritative maneuver node, if any
-        /// (populated from snapshots). Read by the map view (NAV-4).</summary>
+        /// <summary>Request replacing the vessel's whole maneuver-node plan (node
+        /// chaining). A proposal only — the server (Navigator gate) is sole author.</summary>
+        public void SetManeuverNodes(VesselId vesselId, IReadOnlyList<ManeuverNode> nodes) =>
+            _transport.Send(WireCodec.EncodeSetManeuverNode(new SetManeuverNodeMessage(vesselId, nodes)));
+
+        /// <summary>The vessel's replicated authoritative next (earliest) maneuver
+        /// node, if any. Read by the cockpit burn guidance.</summary>
         public bool TryGetManeuverNode(VesselId id, out ManeuverNode node) =>
             _maneuverNodes.TryGetValue(id, out node);
+
+        /// <summary>The vessel's replicated authoritative maneuver-node plan (the
+        /// full chain), or empty. Read by the map view (NAV-4).</summary>
+        public IReadOnlyList<ManeuverNode> ManeuverPlanOf(VesselId id) =>
+            _maneuverPlans.TryGetValue(id, out var plan) ? plan : _noNodes;
 
         /// <summary>The vessel's replicated propulsion telemetry (fuel/mass/Isp),
         /// if any — for the cockpit fuel/Δv readout.</summary>
@@ -157,6 +169,10 @@ namespace KSPClone.Net
                         // Surface the authoritative link status (COMMS-1).
                         _links[snap.VesselId] = snap.Link;
                     }
+                    // Rebuild the full maneuver-node plans from the bundle (node
+                    // chaining, NAV-4): only vessels with a plan appear in Plans.
+                    _maneuverPlans.Clear();
+                    foreach (var kv in bundle.Plans) _maneuverPlans[kv.Key] = kv.Value;
                     SnapshotReceived?.Invoke(bundle);
                     break;
 

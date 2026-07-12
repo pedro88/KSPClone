@@ -147,20 +147,44 @@ namespace KSPClone.SimCore.Tests
         }
 
         [Test]
-        public void SetManeuverNode_RoundTrips_PresentAndCleared()
+        public void SetManeuverNode_RoundTrips_ChainAndCleared()
         {
             var id = VesselId.New();
-            var set = WireCodec.EncodeSetManeuverNode(
-                new SetManeuverNodeMessage(id, new ManeuverNode(500.0, progradeMps: 80.0)));
+            var set = WireCodec.EncodeSetManeuverNode(new SetManeuverNodeMessage(id, new[]
+            {
+                new ManeuverNode(500.0, progradeMps: 80.0),
+                new ManeuverNode(5000.0, progradeMps: 40.0, normalMps: 10.0),
+            }));
             Assert.AreEqual(MessageType.SetManeuverNode, WireCodec.PeekType(set));
             var back = WireCodec.DecodeSetManeuverNode(set);
             Assert.AreEqual(id.Value, back.VesselId.Value);
-            Assert.AreEqual(500.0, back.Node!.Value.GameTime);
-            Assert.AreEqual(80.0, back.Node.Value.ProgradeMps);
+            Assert.AreEqual(2, back.Nodes.Count);
+            Assert.AreEqual(500.0, back.Nodes[0].GameTime);
+            Assert.AreEqual(80.0, back.Nodes[0].ProgradeMps);
+            Assert.AreEqual(10.0, back.Nodes[1].NormalMps);
 
             var clear = WireCodec.DecodeSetManeuverNode(
-                WireCodec.EncodeSetManeuverNode(new SetManeuverNodeMessage(id, null)));
-            Assert.IsNull(clear.Node);
+                WireCodec.EncodeSetManeuverNode(new SetManeuverNodeMessage(id, (ManeuverNode?)null)));
+            Assert.AreEqual(0, clear.Nodes.Count);
+        }
+
+        [Test]
+        public void Snapshot_RoundTrips_ManeuverPlan()
+        {
+            var id = VesselId.New();
+            var plans = new System.Collections.Generic.Dictionary<VesselId, System.Collections.Generic.IReadOnlyList<ManeuverNode>>
+            {
+                { id, new[] { new ManeuverNode(100.0, progradeMps: 5.0), new ManeuverNode(900.0, radialOutMps: 2.0) } },
+            };
+            var bundle = new SnapshotBundle(1.0, 3L,
+                new List<VesselSnapshot> { new(id, 1.0, 3L, Vector3d.Zero, Vector3d.Zero) },
+                plans: plans);
+
+            var back = WireCodec.DecodeSnapshot(WireCodec.EncodeSnapshot(bundle));
+            Assert.IsTrue(back.Plans.TryGetValue(id, out var chain));
+            Assert.AreEqual(2, chain.Count);
+            Assert.AreEqual(900.0, chain[1].GameTime);
+            Assert.AreEqual(2.0, chain[1].RadialOutMps);
         }
 
         [Test]

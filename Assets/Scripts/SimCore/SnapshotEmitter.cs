@@ -92,13 +92,23 @@ namespace KSPClone.SimCore
         /// <summary>Master-clock rate at emission (1.0 = real-time; &gt;1 = warp active).
         /// Replicated so clients show the mission clock + warp indicator (TIME-8/WH-T01).</summary>
         public double Rate { get; }
+        /// <summary>Full replicated *maneuver-node plan* per vessel (node chaining, NAV-4)
+        /// — the whole ordered chain the map draws. The per-vessel snapshot still carries
+        /// the single next node for the cockpit; this is the complete plan. Empty for
+        /// vessels with no plan.</summary>
+        public IReadOnlyDictionary<VesselId, IReadOnlyList<ManeuverNode>> Plans { get; }
 
-        public SnapshotBundle(double gameTime, long seq, IReadOnlyList<VesselSnapshot> vessels, double rate = 1.0)
+        private static readonly IReadOnlyDictionary<VesselId, IReadOnlyList<ManeuverNode>> NoPlans =
+            new Dictionary<VesselId, IReadOnlyList<ManeuverNode>>();
+
+        public SnapshotBundle(double gameTime, long seq, IReadOnlyList<VesselSnapshot> vessels, double rate = 1.0,
+            IReadOnlyDictionary<VesselId, IReadOnlyList<ManeuverNode>>? plans = null)
         {
             GameTime = gameTime;
             Seq = seq;
             Vessels = vessels;
             Rate = rate;
+            Plans = plans ?? NoPlans;
         }
     }
 
@@ -188,6 +198,7 @@ namespace KSPClone.SimCore
             EmittedBundles++;
             var t = _world.Clock.GameTimeSeconds;
             var snapshots = new List<VesselSnapshot>(_world.Vessels.Count);
+            Dictionary<VesselId, IReadOnlyList<ManeuverNode>>? plans = null;
             foreach (var v in _world.Vessels.Values)
             {
                 if (!v.CachedWorldPosition.HasValue || !v.CachedWorldVelocity.HasValue) continue;
@@ -196,8 +207,10 @@ namespace KSPClone.SimCore
                     v.CachedAngularVelocity ?? Vector3d.Zero,
                     v.CachedOrientation ?? Quaterniond.Identity, v.LastProcessedClientTick,
                     v.ManeuverNode, v.Propulsion, v.Link));
+                if (v.ManeuverNodes.Count > 0)
+                    (plans ??= new())[v.Id] = new List<ManeuverNode>(v.ManeuverNodes);
             }
-            var bundle = new SnapshotBundle(t, EmittedSeq, snapshots, _world.Clock.Rate);
+            var bundle = new SnapshotBundle(t, EmittedSeq, snapshots, _world.Clock.Rate, plans);
             _onBundle?.Invoke(bundle);
             foreach (var sink in _sinks)
                 foreach (var session in _connections.All)

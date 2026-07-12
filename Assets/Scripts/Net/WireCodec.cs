@@ -81,6 +81,14 @@ namespace KSPClone.Net
                 w.Write((byte)s.Link.Status);
                 w.Write(s.Link.SinceGameTime);
             }
+            // Full maneuver-node plans (node chaining, NAV-4): vessels with ≥1 node.
+            w.Write(bundle.Plans.Count);
+            foreach (var kv in bundle.Plans)
+            {
+                WriteVesselId(w, kv.Key);
+                w.Write(kv.Value.Count);
+                foreach (var n in kv.Value) WriteManeuverNode(w, n);
+            }
             return ms.ToArray();
         }
 
@@ -109,7 +117,19 @@ namespace KSPClone.Net
                 var link = new LinkState((LinkStatus)r.ReadByte(), r.ReadDouble());
                 vessels.Add(new VesselSnapshot(id, t, s, pos, vel, angVel, orient, lastTick, node, prop, link));
             }
-            return new SnapshotBundle(gameTime, seq, vessels, rate);
+            // Full maneuver-node plans (node chaining, NAV-4).
+            int planCount = r.ReadInt32();
+            Dictionary<VesselId, IReadOnlyList<ManeuverNode>>? plans = null;
+            for (int i = 0; i < planCount; i++)
+            {
+                var vid = ReadVesselId(r);
+                int nodeCount = r.ReadInt32();
+                var list = new List<ManeuverNode>(nodeCount);
+                for (int j = 0; j < nodeCount; j++)
+                    if (ReadManeuverNode(r) is ManeuverNode n) list.Add(n);
+                (plans ??= new())[vid] = list;
+            }
+            return new SnapshotBundle(gameTime, seq, vessels, rate, plans);
         }
 
         // ---- client → server: command ----
@@ -178,7 +198,8 @@ namespace KSPClone.Net
             using var w = new BinaryWriter(ms);
             w.Write((byte)MessageType.SetManeuverNode);
             WriteVesselId(w, msg.VesselId);
-            WriteManeuverNode(w, msg.Node);
+            w.Write(msg.Nodes.Count);
+            foreach (var n in msg.Nodes) WriteManeuverNode(w, n);
             return ms.ToArray();
         }
 
@@ -188,8 +209,11 @@ namespace KSPClone.Net
             using var r = new BinaryReader(ms);
             r.ReadByte(); // type tag
             var id = ReadVesselId(r);
-            var node = ReadManeuverNode(r);
-            return new SetManeuverNodeMessage(id, node);
+            int count = r.ReadInt32();
+            var nodes = new List<ManeuverNode>(count);
+            for (int i = 0; i < count; i++)
+                if (ReadManeuverNode(r) is ManeuverNode n) nodes.Add(n);
+            return new SetManeuverNodeMessage(id, nodes);
         }
 
         // ---- in-game voice (M4-T08, COMMS-2) ----

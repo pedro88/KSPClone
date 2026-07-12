@@ -74,7 +74,7 @@ namespace KSPClone.Net
                 case MessageType.SetManeuverNode:
                     // Navigator authority + future-time gate enforced in the sim (NAV-2).
                     var mn = WireCodec.DecodeSetManeuverNode(data);
-                    _sim.SubmitManeuverNode(pid, mn.VesselId, mn.Node);
+                    _sim.SubmitManeuverNodes(pid, mn.VesselId, mn.Nodes);
                     break;
                 case MessageType.Voice:
                     // In-game voice (COMMS-2): relay only if the sender is linked
