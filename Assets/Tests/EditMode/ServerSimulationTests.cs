@@ -139,5 +139,36 @@ namespace KSPClone.SimCore.Tests
             Assert.IsNull(v.BubbleId);
             Assert.AreEqual(0, sim.Bubbles.Count, "The emptied bubble is collected.");
         }
+
+        [Test]
+        public void WarpHold_RailsOccupiedStableVessel_ThenRestoresOnHalt()
+        {
+            var sim = NewSim();
+            sim.SetOccupancyLookup(_ => true); // crewed: stays active, and restored on halt
+            var (a, _) = sim.Connect();
+
+            // Promote the seed (a stable transfer orbit, periapsis above surface)
+            // to active-physics.
+            sim.Promotion.RequestPlayerLoad(WorldSeed.SeedVesselId);
+            sim.Advance(1.0 / 60.0);
+            var v = sim.World.Vessels[WorldSeed.SeedVesselId];
+            Assert.AreEqual(VesselState.ActivePhysics, v.State);
+
+            // TIME-8: an on-rails warp is now allowed even though the vessel is
+            // occupied + active — it is warp-stable, so it is held on-rails.
+            Assert.IsTrue(sim.RequestWarp(new WarpRequest(a.Id, 1000.0, WarpKind.OnRails)),
+                "A warp-stable occupied vessel no longer blocks the on-rails warp.");
+            Assert.AreEqual(WarpState.Active, sim.Warp.State);
+            Assert.AreEqual(VesselState.OnRails, v.State, "The vessel is warp-held on-rails.");
+            CollectionAssert.Contains(sim.WarpHold.Held, WorldSeed.SeedVesselId);
+
+            // Halting the warp (a second player connects, TIME-6) restores the
+            // occupied held vessel to active-physics.
+            sim.Connect();
+            Assert.AreEqual(WarpState.Idle, sim.Warp.State);
+            sim.Advance(1.0 / 60.0);
+            Assert.AreEqual(VesselState.ActivePhysics, v.State,
+                "The occupied held vessel is restored to active-physics at the warp's end.");
+        }
     }
 }

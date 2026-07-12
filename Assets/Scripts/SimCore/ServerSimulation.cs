@@ -33,6 +33,9 @@ namespace KSPClone.SimCore
         public BubbleManager BubbleManager { get; }
         public PromotionController Promotion { get; }
         public DemotionController Demotion { get; }
+        /// <summary>Holds warp-stable vessels on-rails for a warp's duration and restores
+        /// the occupied ones at the end (TIME-8, ADR-0023).</summary>
+        public WarpHoldController WarpHold { get; }
         public SuspensionController Suspension { get; }
         public SnapshotStore SuspendedSnapshots { get; }
         /// <summary>Mass + engine specs by vessel id. Owned here (ADR-0016 craft-seed decision); populated by the host from the world seed; consumed by the injected <see cref="IBubbleStepper"/>.</summary>
@@ -82,6 +85,7 @@ namespace KSPClone.SimCore
         private readonly SoiTransition _soiTransition;
         private readonly WarpAutoLimit _autoLimit;
         private readonly WarpSafeEvaluator _warpSafe;
+        private readonly WarpStabilityClassifier _warpStability = new();
         private IBubbleStepper _stepper;
 
         // Stage requests accepted this frame, drained after the physics step so
@@ -106,8 +110,12 @@ namespace KSPClone.SimCore
             Pois = new PoiRegistry();
             _poiScanner = new PoiScanner(World, Bodies, Pois);
             _soiTransition = new SoiTransition(World, Bodies, Pois);
+            // On-rails warp is allowed when every active-physics vessel is
+            // warp-stable (TIME-8): coasting-stable or landed vessels are held
+            // on-rails for the warp (WarpHoldController), so being occupied no
+            // longer blocks it. (Landed-hold itself lands in WH-T04.)
             Warp = new WarpStateMachine(World.Clock, Connections,
-                onRailsWarpSafe: () => WarpPolicy.AllWarpSafe(World.Vessels.Values));
+                onRailsWarpSafe: AllWarpHoldable);
             _autoLimit = new WarpAutoLimit(World, Pois, Warp);
             // Subscribes to connect/disconnect events; kept alive by those delegates.
             new WarpMembershipSync(Connections, Warp);
@@ -121,6 +129,7 @@ namespace KSPClone.SimCore
             Promotion = new PromotionController(World, BubbleManager, Bubbles);
             _warpSafe = new WarpSafeEvaluator();
             Demotion = new DemotionController(World, Bubbles, _warpSafe, vid => _occupancy(vid));
+            WarpHold = new WarpHoldController(World, Demotion, Promotion, Warp, vid => _occupancy(vid));
             SuspendedSnapshots = new SnapshotStore();
             Suspension = new SuspensionController(World, Bubbles, SuspendedSnapshots, _warpSafe);
             Masses = new VesselMassRegistry();
@@ -261,6 +270,23 @@ namespace KSPClone.SimCore
             // to demotion (warp-safe) or suspension (not) — CONTEXT: Occupying.
             Controls.Vacate(id);
             return Connections.Remove(id);
+        }
+
+        // On-rails warp gate (TIME-8): every active-physics vessel must be
+        // warp-stable so WarpHoldController can rail it for the warp. Landed
+        // vessels are warp-stable but their held representation lands in WH-T04,
+        // so until then a landed vessel blocks the warp (no sink through ground).
+        private bool AllWarpHoldable()
+        {
+            double t = World.Clock.GameTimeSeconds;
+            foreach (var v in World.Vessels.Values)
+            {
+                if (v.State != VesselState.ActivePhysics) continue;
+                if (_warpStability.Classify(v, Bodies, t, underAtmosphere: false, out bool landed) != WarpStability.Stable)
+                    return false;
+                if (landed) return false; // landed-hold deferred to WH-T04
+            }
+            return true;
         }
 
         public bool RequestWarp(WarpRequest request) => Warp.RequestWarp(request);

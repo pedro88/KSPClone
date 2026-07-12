@@ -53,10 +53,13 @@ namespace KSPClone.SimCore
             var parent = vessel.Orbit.ParentBody;
             if (!bodies.TryGet(parent, out var body)) return WarpStability.Unstable;
 
+            // Parent-frame state, matching DemotionController's convention: the
+            // sim drops parent velocity from "world velocity" (KeplerPropagator M0
+            // limitation), so CachedWorldVelocity is already parent-relative and is
+            // used raw; only position is offset by the parent's world position.
             var parentPos = bodies.WorldPositionOf(parent, gameTime);
-            var parentVel = ParentWorldVelocity(bodies, body, gameTime);
             var relPos = vessel.CachedWorldPosition.Value - parentPos;
-            var relVel = vessel.CachedWorldVelocity.Value - parentVel;
+            var relVel = vessel.CachedWorldVelocity.Value;
 
             double altitude = relPos.Length - body.Radius;
             double speed = relVel.Length;
@@ -82,14 +85,6 @@ namespace KSPClone.SimCore
             {
                 return WarpStability.Unstable; // radial/parabolic fit failure
             }
-        }
-
-        // World velocity of a body (its orbital motion); root/origin is zero.
-        private static Vector3d ParentWorldVelocity(BodyRegistry bodies, CelestialBody body, double gameTime)
-        {
-            if (body.OrbitAroundParent is null) return Vector3d.Zero;
-            var (_, _, _, worldVel) = KeplerPropagator.WorldFrameStateAt(body.OrbitAroundParent, gameTime, bodies);
-            return worldVel;
         }
     }
 }
