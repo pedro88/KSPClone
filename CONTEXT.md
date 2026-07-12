@@ -73,6 +73,9 @@ A planned impulsive burn on a vessel: a future game-time plus a Δv split into p
 **Planned trajectory**:
 The patched-conics path a vessel would follow after executing its *maneuver node*, computed in closed form from the post-burn orbit (across SOI boundaries). A prediction/preview surface, not authoritative future state.
 
+**Burn guidance**:
+The cockpit instruments that let seated crew *hand-fly* a *maneuver node* (the map plans it; the cockpit executes it): the **burn direction** (a marker on the artificial horizon showing where to point the nose — the world-space direction of the node's Δv at node time), the estimated **burn duration** and **time-to-ignition** (the burn is centred on the node time, so ignition leads it by half the duration), and the **remaining Δv** that decreases as the burn is flown. Presentation of replicated state; not an autopilot (the crew steers and throttles).
+
 **Map view**:
 The client's off-flight orbital display: bodies' orbits, the active vessel's current orbit and *planned trajectory*, SOI-encounter markers, and the maneuver-node preview. A presentation of authoritative state (and client-local node drafts); holds no physics authority.
 

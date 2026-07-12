@@ -186,7 +186,7 @@ Open decisions remaining (gating specific slices) are tracked at the bottom of t
 ## M6 — Navigation & maneuver planning
 
 **Goal:** the Navigator plans a burn on a map — an authoritative *maneuver node* the server owns, whose *planned trajectory* (patched conics across SOI) every client renders identically, with warp auto-limiting to the node.
-**Exit:** NAV-1/2/3/4/5 live and verified.
+**Exit:** NAV-1/2/3/4/5 live and verified; NAV-6/7 (cockpit burn guidance) added in slice 6.4.
 **Demo:** open the map (key **M**); the vessel's orbit and bodies draw; the Navigator drags out a prograde burn; the dashed post-burn trajectory (with any SOI encounter) appears the same on a second client; a warp stops exactly at the node time.
 **Interleavable** (independent of M4 comms). Detailed tickets in [tasks/M6.md](tasks/M6.md). Reuses existing tested math (`KSPClone.Navigation`) and the dormant `MapViewRenderer`.
 
@@ -201,6 +201,11 @@ Open decisions remaining (gating specific slices) are tracked at the bottom of t
 ### Slice 6.3 — Client map & node UI
 - [x] T52 (M6-T05) — Wire `MapViewRenderer` + map toggle (**M**): draw bodies' orbits, the vessel's current orbit, and the replicated node's planned trajectory (NAV-4) *(compile-validated; visual tuning in-editor pending)*
 - [x] T53 (M6-T06) — Navigator node editor: draft a node (prograde/normal/radial + time) as a local preview, commit to the server; drafts stay client-local until committed (NAV-1, Art.7) *(compile-validated; interaction in-editor pending)*
+
+### Slice 6.4 — Cockpit burn guidance (execute the node by hand)
+The map plans the node; the cockpit must tell seated crew how to fly it. Presentation over replicated state — no autopilot (Art. 5).
+- [x] T54 (M6-T07) — Replicate total thrust (N) in `VesselPropulsion` + wire codec (server already sums it) → enables the burn-duration estimate (NAV-7)
+- [x] T55 (M6-T08) — Cockpit burn director (screen reticle + nose-align angle) + burn duration + time-to-ignition (centred) + live Δv-remaining (NAV-6, NAV-7) *(compile/in-editor validation pending)*
 
 ---
 

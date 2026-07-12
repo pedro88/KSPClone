@@ -71,6 +71,8 @@ IDs are stable. Tasks cite them. Terms in *italics* are defined in [CONTEXT.md](
 - **NAV-3** The system shall compute a vessel's *planned trajectory* — the *patched-conics* path that applying its *maneuver node* to its current *orbit* produces — in closed form, without step integration (ORBIT-2).
 - **NAV-4** When a vessel's *maneuver node* changes, the system shall replicate it so every client renders the identical *planned trajectory* on the *map view*.
 - **NAV-5** The system shall register a vessel's *maneuver-node* time as a *POI* so an *on-rails warp* auto-limits to it (TIME-4).
+- **NAV-6** While a vessel has an active *maneuver node*, the system shall present, in the cockpit, its *burn guidance*: the node's *burn direction* (the world-space orientation of its Δv at *node* time) as an attitude cue seated crew hand-align to (Art. 5), and the burn's *time-to-ignition* counting down to an ignition centred on the *node* time.
+- **NAV-7** While a vessel has an active *maneuver node*, the system shall present, in the cockpit, the burn's estimated *duration* and its *remaining Δv* — derived from the vessel's thrust, mass and *Isp* — decreasing the *remaining Δv* as the burn is flown.
 
 ## COMMS — signal & ground control
 

@@ -222,7 +222,7 @@ namespace KSPClone.SimCore
                 }
                 double isp = thrust > 0.0 ? ispThrust / thrust : engines[0].IspSeconds;
                 double mass = Masses.Get(v.Id)?.MassKg ?? 0.0;
-                v.Propulsion = new VesselPropulsion(prop, mass, isp, cap);
+                v.Propulsion = new VesselPropulsion(prop, mass, isp, cap, thrust);
             }
         }
 
