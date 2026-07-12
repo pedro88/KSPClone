@@ -30,6 +30,17 @@ namespace KSPClone.SimCore
         public Vector3d? CachedWorldVelocity { get; set; }
 
         /// <summary>
+        /// Landed-hold (TIME-8, ADR-0023): while on-rails for a warp, a
+        /// surface-resting vessel is held at this fixed parent-relative position
+        /// instead of being propagated as a Kepler orbit (whose near-zero-velocity
+        /// fit would be sub-surface and sink it). Non-null only during a warp-hold
+        /// of a landed vessel; cleared when it is promoted back to active-physics.
+        /// <see cref="SimWorld.Tick"/> resolves its world position as
+        /// <c>parentWorldPosition(t) + HeldSurfaceOffset</c>.
+        /// </summary>
+        public Vector3d? HeldSurfaceOffset { get; set; }
+
+        /// <summary>
         /// Most recently evaluated local-frame state inside the bubble
         /// (only meaningful while <see cref="State"/> is
         /// <see cref="VesselState.ActivePhysics"/>). The host updates these

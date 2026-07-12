@@ -106,6 +106,41 @@ namespace KSPClone.SimCore
             return TryDemote(vessel, bid, DemotionReason.Forced);
         }
 
+        /// <summary>
+        /// Landed-hold demotion (TIME-8, WH-T04): rail a surface-resting vessel
+        /// at a <b>fixed parent-relative offset</b> rather than a fitted Kepler
+        /// orbit (whose ~zero-velocity fit would be sub-surface and sink it). The
+        /// vessel keeps its existing (surface) orbit for POI tolerance; its held
+        /// position is resolved by <see cref="SimWorld.Tick"/>. Fires the same
+        /// <c>VesselDemoted</c> event so the host tears down the rigid body.
+        /// </summary>
+        public bool ForceHoldLanded(VesselId vesselId)
+        {
+            if (!_world.Vessels.TryGetValue(vesselId, out var vessel)) return false;
+            if (vessel.State != VesselState.ActivePhysics) return false;
+            if (vessel.BubbleId is not { } bubbleId) return false;
+            if (!vessel.CachedWorldPosition.HasValue) return false;
+            if (_world.Bodies is null) return false;
+
+            var parent = vessel.Orbit.ParentBody;
+            var parentWorldPos = _world.Bodies.WorldPositionOf(parent, _world.Clock.GameTimeSeconds);
+
+            vessel.HeldSurfaceOffset = vessel.CachedWorldPosition.Value - parentWorldPos;
+            vessel.State = VesselState.OnRails;
+            vessel.BubbleId = null;
+            vessel.VesselClockSeconds = _world.Clock.GameTimeSeconds;
+            vessel.CachedWorldVelocity = Vector3d.Zero;
+            vessel.CachedLocalPosition = null;
+            vessel.CachedLocalVelocity = null;
+
+            if (_registry.TryGet(bubbleId, out var bubble))
+                bubble.Remove(vessel.Id);
+            _registry.CollectEmpty();
+
+            VesselDemoted?.Invoke(new DemotionEvent(vessel.Id, bubbleId, vessel.Orbit, DemotionReason.Forced));
+            return true;
+        }
+
         private bool TryDemote(Vessel vessel, BubbleId bubbleId, DemotionReason reason)
         {
             if (!vessel.CachedWorldPosition.HasValue || !vessel.CachedWorldVelocity.HasValue)

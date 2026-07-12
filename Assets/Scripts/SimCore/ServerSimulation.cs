@@ -273,18 +273,16 @@ namespace KSPClone.SimCore
         }
 
         // On-rails warp gate (TIME-8): every active-physics vessel must be
-        // warp-stable so WarpHoldController can rail it for the warp. Landed
-        // vessels are warp-stable but their held representation lands in WH-T04,
-        // so until then a landed vessel blocks the warp (no sink through ground).
+        // warp-stable so WarpHoldController can rail it for the warp — coasting
+        // vessels on their fitted conic, landed vessels held at a fixed offset.
         private bool AllWarpHoldable()
         {
             double t = World.Clock.GameTimeSeconds;
             foreach (var v in World.Vessels.Values)
             {
                 if (v.State != VesselState.ActivePhysics) continue;
-                if (_warpStability.Classify(v, Bodies, t, underAtmosphere: false, out bool landed) != WarpStability.Stable)
+                if (_warpStability.Classify(v, Bodies, t, underAtmosphere: false, out _) != WarpStability.Stable)
                     return false;
-                if (landed) return false; // landed-hold deferred to WH-T04
             }
             return true;
         }

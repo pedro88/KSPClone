@@ -99,6 +99,7 @@ namespace KSPClone.SimCore
                 var bubble = AssignToBubble(vessel, worldPos);
 
                 vessel.State = VesselState.ActivePhysics;
+                vessel.HeldSurfaceOffset = null; // leaving landed-hold (WH-T04)
                 vessel.BubbleId = bubble.Id;
                 vessel.VesselClockSeconds = masterClockSeconds;
                 vessel.CachedWorldPosition = worldPos;
@@ -150,6 +151,14 @@ namespace KSPClone.SimCore
         {
             if (_world.Bodies is { } bodies)
             {
+                // Landed-hold (WH-T04): restore at the held offset with zero
+                // parent-relative velocity — not a Kepler sample of the stale
+                // surface orbit (which would place it on a surface-grazing orbit).
+                if (vessel.HeldSurfaceOffset is Vector3d off)
+                {
+                    var parentPos = bodies.WorldPositionOf(vessel.Orbit.ParentBody, masterClockSeconds);
+                    return (parentPos + off, Vector3d.Zero);
+                }
                 var (_, _, worldPos, worldVel) =
                     KeplerPropagator.WorldFrameStateAt(vessel.Orbit, masterClockSeconds, bodies);
                 return (worldPos, worldVel);

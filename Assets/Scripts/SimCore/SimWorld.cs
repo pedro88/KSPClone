@@ -49,6 +49,15 @@ namespace KSPClone.SimCore
             {
                 if (!v.OnRails) continue;
                 v.VesselClockSeconds = t;
+                // Landed-hold (TIME-8): held at a fixed parent-relative offset,
+                // co-moving with its SOI body — not propagated as a Kepler orbit.
+                if (v.HeldSurfaceOffset is Vector3d heldOffset)
+                {
+                    var parentPos = Bodies.WorldPositionOf(v.Orbit.ParentBody, t);
+                    v.CachedWorldPosition = parentPos + heldOffset;
+                    v.CachedWorldVelocity = Vector3d.Zero; // parent-relative rest
+                    continue;
+                }
                 try
                 {
                     var (_, _, worldPos, worldVel) =

@@ -26,6 +26,7 @@ namespace KSPClone.SimCore
         private readonly DemotionController _demotion;
         private readonly PromotionController _promotion;
         private readonly Func<VesselId, bool>? _isOccupied;
+        private readonly WarpStabilityClassifier _stability = new();
         private readonly HashSet<VesselId> _held = new();
 
         public WarpHoldController(
@@ -51,12 +52,21 @@ namespace KSPClone.SimCore
         {
             if (request.Kind != WarpKind.OnRails) return; // physics warp keeps physics
             _held.Clear();
-            // Snapshot ids first — ForceDemote mutates the vessel collection's state.
+            if (_world.Bodies is not { } bodies) return;
+            double t = _world.Clock.GameTimeSeconds;
+            // Snapshot ids first — demotion mutates the vessel collection's state.
             var toHold = new List<VesselId>();
             foreach (var v in _world.Vessels.Values)
                 if (v.State == VesselState.ActivePhysics) toHold.Add(v.Id);
             foreach (var id in toHold)
-                if (_demotion.ForceDemote(id)) _held.Add(id);
+            {
+                if (!_world.Vessels.TryGetValue(id, out var v)) continue;
+                _stability.Classify(v, bodies, t, underAtmosphere: false, out bool landed);
+                // Landed vessels hold at a fixed offset (a Kepler fit would sink
+                // them); orbiting vessels rail on their fitted conic.
+                bool held = landed ? _demotion.ForceHoldLanded(id) : _demotion.ForceDemote(id);
+                if (held) _held.Add(id);
+            }
         }
 
         private void OnWarpEnded(WarpRequest request, WarpStateMachine.WarpEndReason reason)
