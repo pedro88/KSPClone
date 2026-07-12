@@ -1,0 +1,14 @@
+{
+    "name": "KSPClone.Navigation",
+    "rootNamespace": "KSPClone.Navigation",
+    "references": ["KSPClone.SimCore"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

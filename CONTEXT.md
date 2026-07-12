@@ -88,6 +88,15 @@ A deliberate place a vessel may flex or move: robotic hinges/rotors and docking 
 **Structural failure**:
 A discrete event (decoupler fires, joint breaks past a load threshold) rather than a continuous soft-body simulation.
 
+**Surface**:
+The solid boundary of a *celestial body* at its radius, on which a vessel can rest or land. M2.5 models it as a *ground plane* — a flat, static collider tangent to the body at the launch/landing site — not curved terrain (ADR-0018).
+
+**Ground contact**:
+Server-authoritative collision between an active-physics vessel and a body's *surface*: the ground plane's normal force balances gravity so a landed vessel holds its weight instead of falling through (PHYS-7). Simulated by PhysX inside the vessel's *physics bubble*, like any other active-physics force.
+
+**Radial-up**:
+The local "up" at a point on a body's *surface*: the unit vector from the body's centre to that point. The demo launch site is chosen at the body's +Y pole so radial-up equals world +Y, letting the client's untumbled +Y-up presentation hold without a surface-frame rotation (ADR-0018).
+
 **Vessel clock**:
 Each vessel's own "as-of game-time" stamp (`Vessel.VesselClockSeconds`). On-rails vessels stay synced to the master clock (Constitution Art. 4). An active-physics vessel that is left unattended (all players gone) is *suspended* — snapshotted, its vessel clock pauses, and it resumes from that snapshot when a player next loads it. Its vessel clock can therefore lag the master clock.
 _Avoid_: vessel time
@@ -182,7 +191,19 @@ Instantiating a Design into a Vessel in the world. The boundary between the desi
 A single construction action (add/remove/move part) sent to the authoritative server, applied in arrival order, and broadcast to all editors. The server serializes all edits; no CRDT.
 
 **Subtree lock**:
-An advisory claim a player places on a subassembly ("I've got the upper stage") so others can't edit that subtree until released. Layered on top of the op-log to prevent conflicts.
+An advisory claim a player places on a subassembly ("I've got the upper stage") so others can't edit that subtree until released. Layered on top of the op-log to prevent conflicts. Overlapping claims across different holders are denied; a player's locks auto-release on disconnect.
+
+**Edit op-log**:
+The per-Design append-only record of accepted, sequenced edit ops (`EditOpLog`). The canonical part tree is the *fold* of the log in sequence order — the log is the ordered source of truth for replication and persistence.
+
+**Stable node id**:
+A part node's identifier within a Design (`NodeId`), monotonic and **server-assigned** on an accepted add. Never an index or object ref, and never reused — edit ops and subtree locks address nodes by it so they mean the same thing across concurrent edits.
+
+**Part catalog**:
+The read-only registry of part *types* (`PartCatalog`/`PartType`): attach points, mass, and (later) resource slots. Reference data only — which types a program may *use* is gated by the tech tree (M5), not the catalog.
+
+**Design registry / edit service**:
+The server-authoritative construction path (`DesignRegistry` + `DesignEditService`): holds live Designs + their op-logs, sequences every edit in arrival order, assigns node ids, and enforces subtree locks. Single authority, no CRDT (Art. 1). Reaches flight only through `LaunchInstantiator` (Art. 7).
 
 ## Crew & control
 

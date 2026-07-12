@@ -87,9 +87,14 @@ namespace KSPClone.SimCore
 
         private static double DistanceMinusSoi(Vessel vessel, BodyRegistry registry, CelestialBody target, double t)
         {
-            var (vesselPos, _) = KeplerPropagator.StateAt(vessel.Orbit, t, registry);
+            // World-frame position of the vessel — see ADR-0017. Using
+            // KeplerPropagator.StateAt here returns the *parent-frame* position
+            // and would silently misreport the crossing the moment any parent
+            // body moves (the SOI scanner broke on M2-T12 when Earth got an
+            // orbit around the Sun, off by 1 AU).
+            var (_, _, vesselWorldPos, _) = KeplerPropagator.WorldFrameStateAt(vessel.Orbit, t, registry);
             var targetPos = registry.WorldPositionOf(target.Id, t);
-            return (vesselPos - targetPos).Length - target.SoiRadius;
+            return (vesselWorldPos - targetPos).Length - target.SoiRadius;
         }
 
         private static double? BisectRoot(Vessel vessel, BodyRegistry registry, CelestialBody target, double a, double b)

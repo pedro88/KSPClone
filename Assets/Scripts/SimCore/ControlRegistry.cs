@@ -53,6 +53,10 @@ namespace KSPClone.SimCore
         public PlayerId? Owner(VesselId vessel, Station station)
             => _byStation.TryGetValue((vessel, station), out var p) ? p : (PlayerId?)null;
 
+        /// <summary>True if this player occupies any station on the given vessel.</summary>
+        public bool Occupies(PlayerId player, VesselId vessel)
+            => _byPlayer.TryGetValue(player, out var key) && key.Item1.Equals(vessel);
+
         /// <summary>True if any station of the vessel is occupied (the occupancy signal for SUSP-2/3).</summary>
         public bool IsOccupied(VesselId vessel)
         {

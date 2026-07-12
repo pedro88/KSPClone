@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using KSPClone.SimCore;
+using KSPClone.Construction;
 
 namespace KSPClone.Client
 {
@@ -19,11 +20,25 @@ namespace KSPClone.Client
         private readonly Dictionary<VesselId, GameObject> _objects = new();
         private Transform? _camera; // resolved lazily — Camera.main can be null at Start
 
+        // Assembled controlled craft (M3): when a launched vessel's part layout is
+        // set, it renders as its stacked parts (children of the controlled object)
+        // instead of the placeholder capsule.
+        private IReadOnlyList<PlacedPart>? _craftParts;
+        private VesselId? _craftVessel;
+        private readonly List<GameObject> _craftRig = new();
+        private bool _craftBuilt;
+        // Resolves PartTypeId -> full PartType so the craft renders with the same
+        // procedural lathe meshes as the VAB (PartMeshBuilder), not raw primitives.
+        private readonly PartCatalog _craftCatalog = StockParts.Catalog();
+
         // Orbit camera: hold right mouse to swing around the controlled vessel,
         // scroll to zoom. Always looks at the craft. Seeded to a slight
         // top-down-behind framing.
         private float _camYaw;
-        private float _camPitch = 15f;
+        // Seed a stronger downward tilt so the ground pad (a horizontal +Y plane,
+        // invisible edge-on) and the body directly below the craft on a surface
+        // launch are both in frame from the start. Right-drag still overrides.
+        private float _camPitch = 30f;
         private float _camDistance = 18f;
         private const float OrbitSpeed = 6f;
         private const float ZoomSpeed = 4f;
@@ -61,6 +76,13 @@ namespace KSPClone.Client
         private GameObject? _ground;
         private Vector3d? _padWorld;
 
+        // Ground grid extent + the far clip needed to keep it visible high into
+        // the climb. The plane is ~30 km across and drawn world-relative, so it
+        // recedes as a shrinking grid up to tens of km of altitude — bridging to
+        // where the skybox Earth globe takes over (no empty gap below).
+        private const float GroundHalfSpanScale = 40000f; // Unity plane base 10 m → ~400 km wide
+        private const float GroundFarClip = 500000f;       // metres — keep the grid visible into the hundreds of km
+
         public ClientWorldRenderer(Transform? camera = null)
         {
             _camera = camera;
@@ -78,7 +100,10 @@ namespace KSPClone.Client
                 if (flight.TrySampleOther(id, out var world))
                     Place(id, flight.ToRenderLocal(world), isControlled: false);
 
-            OrientControlled(controlled, flight.ControlledState.Velocity);
+            OrientControlled(controlled, flight.ControlledState.Orientation);
+            if (_craftParts != null && _craftVessel is { } cv && cv.Equals(controlled) &&
+                !_craftBuilt && _objects.TryGetValue(controlled, out var craftGo))
+                BuildCraftRig(craftGo);
             RenderGround(flight);
             RenderReferenceField(flight);
             RenderThrust(flight, throttle);
@@ -141,10 +166,19 @@ namespace KSPClone.Client
         // even though the vessel itself can't yet show its attitude.
         private void UpdateCamera(Vector3 target)
         {
+            // Push the far clip out so the large receding ground grid stays
+            // visible for tens of km of ascent — long enough to hand off to the
+            // skybox Earth globe with no gap of empty space below.
+            var cam = _camera!.GetComponent<Camera>();
+            if (cam != null && cam.farClipPlane < GroundFarClip) cam.farClipPlane = GroundFarClip;
+
             if (Input.GetMouseButton(1))
             {
                 _camYaw += Input.GetAxis("Mouse X") * OrbitSpeed;
-                _camPitch = Mathf.Clamp(_camPitch - Input.GetAxis("Mouse Y") * OrbitSpeed, -85f, 85f);
+                // Allow looking essentially straight down: on a vertical launch
+                // the body you came from sits directly below (−Y), so you must be
+                // able to pitch to ~90° to see the Earth globe under the craft.
+                _camPitch = Mathf.Clamp(_camPitch - Input.GetAxis("Mouse Y") * OrbitSpeed, -89f, 89f);
             }
             _camDistance = Mathf.Clamp(_camDistance - Input.mouseScrollDelta.y * ZoomSpeed, 3f, 400f);
 
@@ -179,11 +213,42 @@ namespace KSPClone.Client
         private void EnsureGround()
         {
             if (_ground != null) return;
-            _ground = GameObject.CreatePrimitive(PrimitiveType.Plane); // 10×10 m, normal +Y
+            _ground = GameObject.CreatePrimitive(PrimitiveType.Plane); // 10 m base, normal +Y
             _ground.name = "LaunchPadGround";
             Object.Destroy(_ground.GetComponent<Collider>()); // presentation only (no contact)
-            _ground.transform.localScale = new Vector3(8f, 1f, 8f); // ~80 m square
-            _ground.GetComponent<Renderer>().material.color = new Color(0.40f, 0.44f, 0.52f);
+            // ~400 km square: it's world-pinned and rendered relative to the craft,
+            // so it slides downward as you climb — a big grid makes that motion
+            // (and thus altitude) legible, and with the pushed-out far clip it
+            // stays on-screen into the hundreds of km, handing off to the skybox
+            // Earth globe with no gap. Mipmaps blur the far cells (no moiré).
+            _ground.transform.localScale = new Vector3(GroundHalfSpanScale, 1f, GroundHalfSpanScale);
+            var mat = _ground.GetComponent<Renderer>().material;
+            mat.color = Color.white;                       // let the texture's colours show
+            mat.mainTexture = GroundGridTexture();
+            mat.mainTextureScale = new Vector2(400f, 400f); // ~1 km grid cells across the 400 km plane
+        }
+
+        private Texture2D? _gridTex;
+
+        // Earthy ground tile with bright grid lines on two edges; tiled 40× it
+        // reads as a ~50 m survey grid. Gives the receding ground parallax so
+        // liftoff altitude is visible without any HUD.
+        private Texture2D GroundGridTexture()
+        {
+            if (_gridTex != null) return _gridTex;
+            const int s = 64;
+            var baseCol = new Color(0.16f, 0.34f, 0.24f);  // land green
+            var lineCol = new Color(0.55f, 0.75f, 0.60f);  // grid line
+            var t = new Texture2D(s, s) { wrapMode = TextureWrapMode.Repeat };
+            for (int y = 0; y < s; y++)
+                for (int x = 0; x < s; x++)
+                {
+                    bool line = x < 2 || y < 2; // two edges → continuous grid when tiled
+                    t.SetPixel(x, y, line ? lineCol : baseCol);
+                }
+            t.Apply();
+            _gridTex = t;
+            return t;
         }
 
         private void RenderThrust(ClientFlightModel flight, double throttle)
@@ -197,12 +262,10 @@ namespace KSPClone.Client
             var center = new Vector3((float)c.X, (float)c.Y, (float)c.Z);
             float len = (float)(0.6 + 3.0 * throttle);     // plume length grows with throttle
 
-            // Exhaust leaves the tail — opposite the velocity heading the
-            // capsule points along; upright (−Y) when at rest on the pad.
-            var vel = flight.ControlledState.Velocity;
-            Vector3 tail = vel.LengthSquared > 0.25
-                ? -new Vector3((float)vel.X, (float)vel.Y, (float)vel.Z).normalized
-                : Vector3.down;
+            // Exhaust leaves the engine down the vessel's local −Y (opposite the
+            // +Y thrust axis), rotated by the true attitude — so the plume tracks
+            // where the craft actually points, not the velocity heading.
+            Vector3 tail = ToUnity(flight.ControlledState.Orientation) * Vector3.down;
 
             _flame.transform.position = center + tail * (1f + len * 0.5f);
             _flame.transform.rotation = Quaternion.FromToRotation(Vector3.up, tail);
@@ -275,22 +338,65 @@ namespace KSPClone.Client
             go.transform.position = new Vector3((float)local.X, (float)local.Y, (float)local.Z);
         }
 
-        // Orient the controlled capsule so its long axis (+Y) points along its
-        // velocity — the craft "flies nose-first". Falls back to upright when
-        // nearly at rest (on the pad). The client has no authoritative attitude,
-        // so velocity heading is the honest stand-in.
-        private void OrientControlled(VesselId id, Vector3d velocity)
+        // Orient the controlled capsule to its true, server-authoritative
+        // attitude (ADR-0019): the capsule's long axis (+Y) is the vessel's
+        // thrust axis, so the nose points where you're actually steering — no
+        // more velocity-heading guess. The quaternion is the predicted state's
+        // (reconciled against snapshots), so steering is zero-lag.
+        private void OrientControlled(VesselId id, Quaterniond orientation)
         {
             if (!_objects.TryGetValue(id, out var go)) return;
-            if (velocity.LengthSquared > 0.25)
+            go.transform.rotation = ToUnity(orientation);
+        }
+
+        private static Quaternion ToUnity(Quaterniond q) =>
+            new((float)q.X, (float)q.Y, (float)q.Z, (float)q.W);
+
+        /// <summary>
+        /// Render the controlled vessel as its assembled parts (M3). Call on launch
+        /// with the design's <see cref="PartLayout"/>; the rig is (re)built the next
+        /// frame under the controlled object and rides its attitude.
+        /// </summary>
+        public void SetControlledCraft(VesselId id, IReadOnlyList<PlacedPart> parts)
+        {
+            foreach (var go in _craftRig) if (go != null) Object.Destroy(go);
+            _craftRig.Clear();
+            _craftParts = parts;
+            _craftVessel = id;
+            _craftBuilt = false;
+        }
+
+        private void BuildCraftRig(GameObject parent)
+        {
+            // Hide the placeholder capsule; the parts are the craft now.
+            var placeholder = parent.GetComponent<Renderer>();
+            if (placeholder != null) placeholder.enabled = false;
+
+            foreach (var p in _craftParts!)
             {
-                var d = new Vector3((float)velocity.X, (float)velocity.Y, (float)velocity.Z).normalized;
-                go.transform.rotation = Quaternion.FromToRotation(Vector3.up, d);
+                // Prefer the procedural lathe mesh (already at real content-metre
+                // scale — no scale hack). Fall back to a scaled primitive only if
+                // the part type is unknown to the catalog.
+                GameObject go;
+                if (_craftCatalog.TryGet(p.PartType, out var partType) && partType != null)
+                {
+                    go = ProceduralPartVisuals.CreatePartObject(partType);
+                }
+                else
+                {
+                    go = GameObject.CreatePrimitive(PartVisuals.Shape(p.PartType));
+                    float diameter = (float)(p.RadiusM * 2.0);
+                    go.transform.localScale = new Vector3(diameter, (float)(p.HeightM / 2.0), diameter);
+                }
+                go.name = $"Part_{p.PartType}";
+                var col = go.GetComponent<Collider>();
+                if (col != null) Object.Destroy(col); // presentation only
+                go.GetComponent<Renderer>().material.color = PartVisuals.Color(p.PartType);
+                go.transform.SetParent(parent.transform, worldPositionStays: false);
+                go.transform.localPosition = new Vector3(0f, (float)p.CenterY, 0f);
+                _craftRig.Add(go);
             }
-            else
-            {
-                go.transform.rotation = Quaternion.identity;
-            }
+            _craftBuilt = true;
         }
 
         private Texture2D? _bandTex;
@@ -320,6 +426,9 @@ namespace KSPClone.Client
             foreach (var go in _objects.Values)
                 if (go != null) Object.Destroy(go);
             _objects.Clear();
+            foreach (var go in _craftRig) if (go != null) Object.Destroy(go);
+            _craftRig.Clear();
+            _craftBuilt = false; // rig re-builds under the fresh controlled object
             foreach (var go in _dust)
                 if (go != null) Object.Destroy(go);
             _dust.Clear();

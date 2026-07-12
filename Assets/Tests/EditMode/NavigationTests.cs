@@ -1,0 +1,122 @@
+#nullable enable annotations
+
+using System;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using KSPClone.SimCore;
+using KSPClone.Navigation;
+
+namespace KSPClone.Navigation.Tests
+{
+    /// <summary>
+    /// Navigation domain against the real Hélia content: orbit sampling,
+    /// manoeuvre-node application (vis-viva cross-check), Hohmann transfer
+    /// windows (functional: phase at the predicted window equals the required
+    /// phase), and patched-conics prediction (escape + moon encounter, with
+    /// the SOI-entry lead time derived from physics, not a magic tolerance).
+    /// Mirrors the .NET 8 harness these were verified with outside Unity.
+    /// </summary>
+    public sealed class NavigationTests
+    {
+        private static BodyRegistry _reg = null!;
+        private static double _muV;
+
+        [OneTimeSetUp]
+        public void LoadSystem()
+        {
+            var rel = Path.Combine("content", "config", "star_system_v1.1.json");
+            var dir = Directory.GetCurrentDirectory();
+            string? path = null;
+            for (int i = 0; i < 6 && dir != null; i++, dir = Path.GetDirectoryName(dir))
+                if (File.Exists(Path.Combine(dir, rel))) { path = Path.Combine(dir, rel); break; }
+            _reg = StarSystemLoader.LoadFromJson(File.ReadAllText(path!)).Registry;
+            _muV = _reg.Get(CelestialBodyId.Verdane).GravParameterMu;
+        }
+
+        private static Orbit Circular700 =>
+            new(7e5, 0.0, 0.0, 0, 0, 0, 0, CelestialBodyId.Verdane);
+
+        [Test]
+        public void Sampler_ClosesTheLoop_AtConstantRadius_ForCircular()
+        {
+            var pts = OrbitSampler.SampleClosed(Circular700, _reg, 96);
+            Assert.AreEqual(97, pts.Length);
+            foreach (var p in pts) Assert.AreEqual(7e5, p.Length, 1.0);
+            Assert.Less((pts[0] - pts[^1]).Length, 1e-6, "closed loop");
+        }
+
+        [Test]
+        public void ManeuverNode_ProgradeBurn_MatchesVisViva()
+        {
+            var post = new ManeuverNode(500.0, progradeMps: 100.0).Apply(Circular700, _reg);
+            double v1 = Math.Sqrt(_muV / 7e5) + 100.0;
+            double aNew = 1.0 / (2.0 / 7e5 - v1 * v1 / _muV);
+            double apExpected = 2 * aNew - 7e5;
+            Assert.AreEqual(apExpected, post.SemiMajorAxis * (1 + post.Eccentricity), 1.0);
+        }
+
+        [Test]
+        public void TransferPlanner_PhaseAtPredictedWindow_EqualsRequiredPhase()
+        {
+            var plan = TransferPlanner.Plan(CelestialBodyId.Verdane, CelestialBodyId.Ocre,
+                                            CelestialBodyId.Root, _reg, fromGameTime: 0);
+            Assert.Greater(plan.DepartureDvMps, 200);
+            Assert.Less(plan.DepartureDvMps, 3000);
+
+            var oV = _reg.Get(CelestialBodyId.Verdane).OrbitAroundParent!;
+            var oO = _reg.Get(CelestialBodyId.Ocre).OrbitAroundParent!;
+            double muH = _reg.Get(CelestialBodyId.Root).GravParameterMu;
+            double nV = Math.Sqrt(muH / Math.Pow(oV.SemiMajorAxis, 3));
+            double nO = Math.Sqrt(muH / Math.Pow(oO.SemiMajorAxis, 3));
+            double L(Orbit o, double n, double t) =>
+                o.LongitudeOfAscendingNode + o.ArgumentOfPeriapsis + o.MeanAnomalyAtEpoch + n * t;
+
+            double w = plan.NextWindowGameTime;
+            double phaseAtWindow = Math.IEEERemainder(L(oO, nO, w) - L(oV, nV, w), 2 * Math.PI);
+            double err = Math.IEEERemainder(phaseAtWindow - plan.RequiredPhaseAngleRad, 2 * Math.PI);
+            Assert.Less(Math.Abs(err), 1e-6);
+        }
+
+        [Test]
+        public void Predictor_ApoapsisBeyondSoi_EscapesToHelia()
+        {
+            double soi = _reg.Get(CelestialBodyId.Verdane).SoiRadius;
+            double rp = 7e5, ra = soi * 1.5, a = (rp + ra) / 2, e = (ra - rp) / (ra + rp);
+            var orbit = new Orbit(a, e, 0.0, 0, 0, 0, 0, CelestialBodyId.Verdane);
+
+            var segs = TrajectoryPredictor.Predict(orbit, _reg, 0, 40 * 86400.0);
+            Assert.GreaterOrEqual(segs.Count, 2);
+            Assert.AreEqual(SegmentEnd.SoiExit, segs[0].End);
+            Assert.AreEqual(CelestialBodyId.Root, segs[1].Orbit.ParentBody);
+        }
+
+        [Test]
+        public void Predictor_PhasedHohmannTransfer_EncountersMeline()
+        {
+            var oM = _reg.Get(CelestialBodyId.Meline).OrbitAroundParent!;
+            double r1 = 7e5, r2 = oM.SemiMajorAxis;
+            double aT = (r1 + r2) / 2, eT = (r2 - r1) / (r2 + r1);
+            double tT = Math.PI * Math.Sqrt(aT * aT * aT / _muV);
+            double nM = Math.Sqrt(_muV / (r2 * r2 * r2));
+
+            // Aim the transfer apoapsis at Méline's position at arrival time.
+            double thetaArrival = oM.LongitudeOfAscendingNode + oM.ArgumentOfPeriapsis
+                                  + oM.MeanAnomalyAtEpoch + nM * tT;
+            double argPe = (thetaArrival - Math.PI) - oM.LongitudeOfAscendingNode;
+            var transfer = new Orbit(aT, eT, oM.Inclination, oM.LongitudeOfAscendingNode,
+                                     argPe, 0.0, 0.0, CelestialBodyId.Verdane);
+
+            var segs = TrajectoryPredictor.Predict(transfer, _reg, 0, 2 * tT);
+            var enc = segs.FirstOrDefault(s => s.End == SegmentEnd.SoiEntry);
+            Assert.AreEqual(CelestialBodyId.Meline, enc.EnteredBody);
+
+            // SOI entry leads the theoretical rendezvous by ~ R_soi / v_relative.
+            double vM = Math.Sqrt(_muV / r2);
+            double vT2 = Math.Sqrt(_muV * (2.0 / r2 - 1.0 / aT));
+            double lead = _reg.Get(CelestialBodyId.Meline).SoiRadius / Math.Abs(vM - vT2);
+            Assert.Less(enc.EndTime, tT, "entry precedes closest approach");
+            Assert.AreEqual(lead, tT - enc.EndTime, lead * 0.5, "lead time is physical");
+        }
+    }
+}

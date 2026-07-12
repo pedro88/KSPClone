@@ -1,0 +1,1896 @@
+{
+ "meta": {
+  "version": "1.3.1",
+  "units": {
+   "mass": "tonnes",
+   "thrust": "kN",
+   "isp": "seconds",
+   "fuel": "units (1 unit = 5 kg LF+Ox mix)",
+   "ec": "electric charge units",
+   "crash_tolerance": "m/s",
+   "max_temp": "kelvin",
+   "size_classes": {
+    "XS": 0.625,
+    "S": 1.25,
+    "M": 2.5,
+    "L": 3.75
+   }
+  },
+  "notes": "TWR de référence: poids = masse * 9.81 kN/t. Isp asl < Isp vac pour moteurs atmosphériques classiques.",
+  "failure_system": {
+   "durability": "Points de structure. Dégâts: impacts (v > crash_tolerance), surchauffe (T > max_temp), pression dynamique excessive, avaries. À 0 HP = destruction.",
+   "reliability": "Probabilité de BON fonctionnement par check (0-1). Checks déclenchés par: ignition (moteurs), activation (découpleurs, parachutes, jambes), et par minute d'usage sous contrainte.",
+   "wear": "L'usure réduit reliability au fil de l'utilisation: reliability_effective = reliability * (1 - wear_accumulated). Type 'ignition' = par allumage, 'burn' = par seconde de poussée, 'cycle' = par activation, 'time' = par heure de mission.",
+   "roll": "À chaque check raté, tirer un mode dans failure_modes de la pièce, pondéré par weight.",
+   "coop_hook": "repairable_eva + repair_time_s = boucle de gameplay réparation pour le 2e joueur (pièces détachées optionnelles)."
+  },
+  "eva_slots": 2,
+  "life_support": {
+   "ec_per_kerbal_s": 0.02,
+   "note": "proxy de survie v1 (SPEC-MULTI-03: timer de détresse dérivé de l'EC)"
+  },
+  "changelog": {
+   "1.3": "consolidation: required_spare (COOP-03), spares_catalog, life_support (MULTI-03), 11 pièces (conteneur + tech tree T4-T8), boiloff cryo",
+   "1.1": "système d'avaries (durability/reliability/wear/failure_modes)",
+   "1.0": "catalogue initial",
+   "1.3.1": "geometry{height_m,radius_m} par pièce (contrat PartCatalogLoader du VAB)"
+  }
+ },
+ "parts": [
+  {
+   "id": "pod_mk1",
+   "name": "Capsule Mk1",
+   "category": "command",
+   "size": "S",
+   "mass_dry": 0.84,
+   "cost": 600,
+   "crew": 1,
+   "ec_capacity": 50,
+   "crash_tolerance": 14,
+   "max_temp": 2400,
+   "torque_kNm": 5,
+   "attach_nodes": [
+    "top_XS",
+    "bottom_S"
+   ],
+   "description": "Capsule monoplace, bouclier thermique intégré léger.",
+   "durability": 300,
+   "reliability": 0.99,
+   "wear": {
+    "type": "time",
+    "rate": 0.001
+   },
+   "failure_modes": [
+    {
+     "type": "avionics_glitch",
+     "weight": 3
+    },
+    {
+     "type": "short_circuit",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 1.1,
+    "radius_m": 0.625
+   }
+  },
+  {
+   "id": "pod_mk2",
+   "name": "Capsule Mk2 (3 places)",
+   "category": "command",
+   "size": "M",
+   "mass_dry": 2.72,
+   "cost": 3800,
+   "crew": 3,
+   "ec_capacity": 150,
+   "crash_tolerance": 14,
+   "max_temp": 2400,
+   "torque_kNm": 15,
+   "attach_nodes": [
+    "top_S",
+    "bottom_M"
+   ],
+   "description": "Capsule de rentrée trois places pour missions orbitales et lunaires.",
+   "durability": 450,
+   "reliability": 0.99,
+   "wear": {
+    "type": "time",
+    "rate": 0.001
+   },
+   "failure_modes": [
+    {
+     "type": "avionics_glitch",
+     "weight": 3
+    },
+    {
+     "type": "short_circuit",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 1.9,
+    "radius_m": 1.25
+   }
+  },
+  {
+   "id": "probe_core",
+   "name": "Cœur de sonde OKTO",
+   "category": "command",
+   "size": "XS",
+   "mass_dry": 0.1,
+   "cost": 450,
+   "crew": 0,
+   "ec_capacity": 10,
+   "ec_drain_per_s": 0.02,
+   "crash_tolerance": 12,
+   "max_temp": 1200,
+   "torque_kNm": 0.3,
+   "attach_nodes": [
+    "top_XS",
+    "bottom_XS"
+   ],
+   "description": "Contrôle sans équipage. Nécessite de l'électricité en continu.",
+   "durability": 80,
+   "reliability": 0.97,
+   "wear": {
+    "type": "time",
+    "rate": 0.002
+   },
+   "failure_modes": [
+    {
+     "type": "avionics_glitch",
+     "weight": 3
+    },
+    {
+     "type": "comms_loss",
+     "weight": 2
+    },
+    {
+     "type": "short_circuit",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.35,
+    "radius_m": 0.31
+   }
+  },
+  {
+   "id": "tank_xs",
+   "name": "Réservoir FL-T100",
+   "category": "fuel_tank",
+   "size": "S",
+   "mass_dry": 0.0625,
+   "mass_wet": 0.5625,
+   "fuel_units": 100,
+   "cost": 150,
+   "crash_tolerance": 6,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S",
+    "bottom_S"
+   ],
+   "description": "Petit réservoir LF/Ox, ratio masse sèche/pleine 1:9.",
+   "durability": 200,
+   "reliability": 0.995,
+   "wear": {
+    "type": "time",
+    "rate": 0.0005
+   },
+   "failure_modes": [
+    {
+     "type": "fuel_leak",
+     "weight": 4
+    },
+    {
+     "type": "tank_rupture",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.6,
+    "radius_m": 0.625
+   }
+  },
+  {
+   "id": "tank_s",
+   "name": "Réservoir FL-T400",
+   "category": "fuel_tank",
+   "size": "S",
+   "mass_dry": 0.25,
+   "mass_wet": 2.25,
+   "fuel_units": 400,
+   "cost": 500,
+   "crash_tolerance": 6,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S",
+    "bottom_S"
+   ],
+   "description": "Réservoir standard 1.25m.",
+   "durability": 250,
+   "reliability": 0.995,
+   "wear": {
+    "type": "time",
+    "rate": 0.0005
+   },
+   "failure_modes": [
+    {
+     "type": "fuel_leak",
+     "weight": 4
+    },
+    {
+     "type": "tank_rupture",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 1.9,
+    "radius_m": 0.625
+   }
+  },
+  {
+   "id": "tank_s_long",
+   "name": "Réservoir FL-T800",
+   "category": "fuel_tank",
+   "size": "S",
+   "mass_dry": 0.5,
+   "mass_wet": 4.5,
+   "fuel_units": 800,
+   "cost": 950,
+   "crash_tolerance": 6,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S",
+    "bottom_S"
+   ],
+   "description": "Réservoir long 1.25m, colonne vertébrale des premiers lanceurs.",
+   "durability": 280,
+   "reliability": 0.995,
+   "wear": {
+    "type": "time",
+    "rate": 0.0005
+   },
+   "failure_modes": [
+    {
+     "type": "fuel_leak",
+     "weight": 4
+    },
+    {
+     "type": "tank_rupture",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 3.8,
+    "radius_m": 0.625
+   }
+  },
+  {
+   "id": "tank_m",
+   "name": "Réservoir Jumbo-16",
+   "category": "fuel_tank",
+   "size": "M",
+   "mass_dry": 2.0,
+   "mass_wet": 18.0,
+   "fuel_units": 3200,
+   "cost": 3200,
+   "crash_tolerance": 6,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_M",
+    "bottom_M"
+   ],
+   "description": "Gros réservoir 2.5m pour étages principaux.",
+   "durability": 400,
+   "reliability": 0.995,
+   "wear": {
+    "type": "time",
+    "rate": 0.0005
+   },
+   "failure_modes": [
+    {
+     "type": "fuel_leak",
+     "weight": 4
+    },
+    {
+     "type": "tank_rupture",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 4.6,
+    "radius_m": 1.25
+   }
+  },
+  {
+   "id": "tank_l",
+   "name": "Réservoir Kerbodyne-72",
+   "category": "fuel_tank",
+   "size": "L",
+   "mass_dry": 4.5,
+   "mass_wet": 40.5,
+   "fuel_units": 7200,
+   "cost": 7200,
+   "crash_tolerance": 6,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_L",
+    "bottom_L"
+   ],
+   "description": "Réservoir lourd 3.75m pour lanceurs super-lourds.",
+   "durability": 550,
+   "reliability": 0.995,
+   "wear": {
+    "type": "time",
+    "rate": 0.0005
+   },
+   "failure_modes": [
+    {
+     "type": "fuel_leak",
+     "weight": 4
+    },
+    {
+     "type": "tank_rupture",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 6.5,
+    "radius_m": 1.875
+   }
+  },
+  {
+   "id": "engine_ant",
+   "name": "Moteur 'Fourmi'",
+   "category": "engine",
+   "size": "XS",
+   "mass_dry": 0.02,
+   "cost": 110,
+   "thrust_vac": 2.0,
+   "thrust_asl": 0.5,
+   "isp_vac": 315,
+   "isp_asl": 80,
+   "gimbal_deg": 0,
+   "crash_tolerance": 7,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_XS"
+   ],
+   "description": "Micro-moteur pour sondes et petits atterrisseurs.",
+   "durability": 60,
+   "reliability": 0.98,
+   "wear": {
+    "type": "ignition",
+    "rate": 0.01
+   },
+   "failure_modes": [
+    {
+     "type": "engine_shutdown",
+     "weight": 3
+    },
+    {
+     "type": "thrust_loss",
+     "weight": 3
+    },
+    {
+     "type": "fuel_leak",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.5,
+    "radius_m": 0.31
+   }
+  },
+  {
+   "id": "engine_terrier",
+   "name": "Moteur 'Terrier'",
+   "category": "engine",
+   "size": "S",
+   "mass_dry": 0.5,
+   "cost": 390,
+   "thrust_vac": 60,
+   "thrust_asl": 14,
+   "isp_vac": 345,
+   "isp_asl": 85,
+   "gimbal_deg": 4,
+   "crash_tolerance": 7,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S"
+   ],
+   "description": "Moteur d'étage supérieur, excellent Isp dans le vide, inutile au sol.",
+   "durability": 120,
+   "reliability": 0.97,
+   "wear": {
+    "type": "ignition",
+    "rate": 0.015
+   },
+   "failure_modes": [
+    {
+     "type": "engine_shutdown",
+     "weight": 3
+    },
+    {
+     "type": "thrust_loss",
+     "weight": 3
+    },
+    {
+     "type": "gimbal_stuck",
+     "weight": 2
+    },
+    {
+     "type": "fuel_leak",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.95,
+    "radius_m": 0.55
+   }
+  },
+  {
+   "id": "engine_swivel",
+   "name": "Moteur 'Pivot'",
+   "category": "engine",
+   "size": "S",
+   "mass_dry": 1.5,
+   "cost": 1200,
+   "thrust_vac": 215,
+   "thrust_asl": 168,
+   "isp_vac": 320,
+   "isp_asl": 250,
+   "gimbal_deg": 3,
+   "crash_tolerance": 7,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S"
+   ],
+   "description": "Moteur de premier étage polyvalent avec vectorisation.",
+   "durability": 180,
+   "reliability": 0.96,
+   "wear": {
+    "type": "burn",
+    "rate": 0.0002
+   },
+   "failure_modes": [
+    {
+     "type": "engine_shutdown",
+     "weight": 2
+    },
+    {
+     "type": "thrust_loss",
+     "weight": 3
+    },
+    {
+     "type": "gimbal_stuck",
+     "weight": 2
+    },
+    {
+     "type": "engine_fire",
+     "weight": 1
+    },
+    {
+     "type": "fuel_leak",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 1.15,
+    "radius_m": 0.6
+   }
+  },
+  {
+   "id": "engine_reliant",
+   "name": "Moteur 'Fiable'",
+   "category": "engine",
+   "size": "S",
+   "mass_dry": 1.25,
+   "cost": 1100,
+   "thrust_vac": 240,
+   "thrust_asl": 205,
+   "isp_vac": 310,
+   "isp_asl": 265,
+   "gimbal_deg": 0,
+   "crash_tolerance": 7,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S"
+   ],
+   "description": "Plus de poussée que le Pivot mais pas de gimbal — à coupler avec des ailerons.",
+   "durability": 180,
+   "reliability": 0.975,
+   "wear": {
+    "type": "burn",
+    "rate": 0.00015
+   },
+   "failure_modes": [
+    {
+     "type": "engine_shutdown",
+     "weight": 2
+    },
+    {
+     "type": "thrust_loss",
+     "weight": 3
+    },
+    {
+     "type": "engine_fire",
+     "weight": 1
+    },
+    {
+     "type": "fuel_leak",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 1.15,
+    "radius_m": 0.6
+   }
+  },
+  {
+   "id": "engine_mainsail",
+   "name": "Moteur 'Grand-Voile'",
+   "category": "engine",
+   "size": "M",
+   "mass_dry": 6.0,
+   "cost": 13000,
+   "thrust_vac": 1500,
+   "thrust_asl": 1380,
+   "isp_vac": 310,
+   "isp_asl": 285,
+   "gimbal_deg": 2,
+   "crash_tolerance": 7,
+   "max_temp": 2200,
+   "attach_nodes": [
+    "top_M"
+   ],
+   "description": "Moteur lourd 2.5m, le bourrin des premiers étages.",
+   "durability": 350,
+   "reliability": 0.94,
+   "wear": {
+    "type": "burn",
+    "rate": 0.0003
+   },
+   "failure_modes": [
+    {
+     "type": "engine_shutdown",
+     "weight": 2
+    },
+    {
+     "type": "thrust_loss",
+     "weight": 3
+    },
+    {
+     "type": "gimbal_stuck",
+     "weight": 1
+    },
+    {
+     "type": "engine_fire",
+     "weight": 2
+    },
+    {
+     "type": "fuel_leak",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 1.9,
+    "radius_m": 1.2
+   }
+  },
+  {
+   "id": "engine_vector_cluster",
+   "name": "Cluster 'Mammouth'",
+   "category": "engine",
+   "size": "L",
+   "mass_dry": 15.0,
+   "cost": 39000,
+   "thrust_vac": 4000,
+   "thrust_asl": 3746,
+   "isp_vac": 315,
+   "isp_asl": 295,
+   "gimbal_deg": 2,
+   "crash_tolerance": 7,
+   "max_temp": 2200,
+   "attach_nodes": [
+    "top_L"
+   ],
+   "description": "Quatre chambres, pour les monstres 3.75m.",
+   "durability": 500,
+   "reliability": 0.93,
+   "wear": {
+    "type": "burn",
+    "rate": 0.00035
+   },
+   "failure_modes": [
+    {
+     "type": "engine_shutdown",
+     "weight": 2
+    },
+    {
+     "type": "thrust_loss",
+     "weight": 4
+    },
+    {
+     "type": "gimbal_stuck",
+     "weight": 1
+    },
+    {
+     "type": "engine_fire",
+     "weight": 2
+    },
+    {
+     "type": "fuel_leak",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 2.0,
+    "radius_m": 1.875
+   }
+  },
+  {
+   "id": "srb_hammer",
+   "name": "Booster 'Marteau'",
+   "category": "srb",
+   "size": "S",
+   "mass_dry": 0.75,
+   "mass_wet": 3.56,
+   "solid_fuel_units": 375,
+   "cost": 400,
+   "thrust_vac": 227,
+   "thrust_asl": 197,
+   "isp_vac": 195,
+   "isp_asl": 170,
+   "thrust_limiter": true,
+   "crash_tolerance": 7,
+   "max_temp": 2200,
+   "attach_nodes": [
+    "top_S",
+    "bottom_S"
+   ],
+   "description": "Booster solide pas cher. Non extinguible, non throttlable en vol.",
+   "durability": 250,
+   "reliability": 0.97,
+   "wear": {
+    "type": "ignition",
+    "rate": 0.0
+   },
+   "failure_modes": [
+    {
+     "type": "srb_burnthrough",
+     "weight": 1
+    },
+    {
+     "type": "srb_thrust_asym",
+     "weight": 3
+    }
+   ],
+   "geometry": {
+    "height_m": 3.85,
+    "radius_m": 0.5
+   }
+  },
+  {
+   "id": "srb_thumper",
+   "name": "Booster 'Cogneur'",
+   "category": "srb",
+   "size": "S",
+   "mass_dry": 1.5,
+   "mass_wet": 7.65,
+   "solid_fuel_units": 820,
+   "cost": 850,
+   "thrust_vac": 300,
+   "thrust_asl": 250,
+   "isp_vac": 210,
+   "isp_asl": 175,
+   "thrust_limiter": true,
+   "crash_tolerance": 7,
+   "max_temp": 2200,
+   "attach_nodes": [
+    "top_S",
+    "bottom_S"
+   ],
+   "description": "SRB long pour décollages assistés.",
+   "durability": 300,
+   "reliability": 0.96,
+   "wear": {
+    "type": "ignition",
+    "rate": 0.0
+   },
+   "failure_modes": [
+    {
+     "type": "srb_burnthrough",
+     "weight": 1
+    },
+    {
+     "type": "srb_thrust_asym",
+     "weight": 3
+    }
+   ],
+   "geometry": {
+    "height_m": 5.45,
+    "radius_m": 0.5
+   }
+  },
+  {
+   "id": "decoupler_s",
+   "name": "Découpleur TD-12",
+   "category": "structural",
+   "size": "S",
+   "mass_dry": 0.04,
+   "cost": 400,
+   "ejection_force_kN": 15,
+   "crash_tolerance": 9,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S",
+    "bottom_S"
+   ],
+   "description": "Séparation d'étages verticale.",
+   "durability": 150,
+   "reliability": 0.99,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.0
+   },
+   "failure_modes": [
+    {
+     "type": "decoupler_no_fire",
+     "weight": 3
+    },
+    {
+     "type": "premature_sep",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.2,
+    "radius_m": 0.66
+   }
+  },
+  {
+   "id": "decoupler_m",
+   "name": "Découpleur TD-25",
+   "category": "structural",
+   "size": "M",
+   "mass_dry": 0.2,
+   "cost": 550,
+   "ejection_force_kN": 25,
+   "crash_tolerance": 9,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_M",
+    "bottom_M"
+   ],
+   "description": "Séparation d'étages 2.5m.",
+   "durability": 220,
+   "reliability": 0.99,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.0
+   },
+   "failure_modes": [
+    {
+     "type": "decoupler_no_fire",
+     "weight": 3
+    },
+    {
+     "type": "premature_sep",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.3,
+    "radius_m": 1.3
+   }
+  },
+  {
+   "id": "decoupler_radial",
+   "name": "Découpleur radial TT-38K",
+   "category": "structural",
+   "size": "XS",
+   "mass_dry": 0.025,
+   "cost": 600,
+   "ejection_force_kN": 60,
+   "crash_tolerance": 8,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "radial"
+   ],
+   "description": "Pour larguer les boosters latéraux.",
+   "durability": 120,
+   "reliability": 0.985,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.0
+   },
+   "failure_modes": [
+    {
+     "type": "decoupler_no_fire",
+     "weight": 3
+    },
+    {
+     "type": "premature_sep",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.6,
+    "radius_m": 0.25
+   }
+  },
+  {
+   "id": "adapter_m_s",
+   "name": "Adaptateur 2.5m → 1.25m",
+   "category": "structural",
+   "size": "M",
+   "mass_dry": 0.3,
+   "cost": 300,
+   "crash_tolerance": 6,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S",
+    "bottom_M"
+   ],
+   "description": "Cône adaptateur entre classes de diamètre.",
+   "durability": 300,
+   "reliability": 1.0,
+   "wear": {
+    "type": "time",
+    "rate": 0.0002
+   },
+   "failure_modes": [
+    {
+     "type": "structural_fatigue",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.9,
+    "radius_m": 1.25
+   }
+  },
+  {
+   "id": "nose_cone_s",
+   "name": "Cône aérodynamique",
+   "category": "aero",
+   "size": "S",
+   "mass_dry": 0.03,
+   "cost": 80,
+   "drag_reduction": 0.5,
+   "crash_tolerance": 10,
+   "max_temp": 2400,
+   "attach_nodes": [
+    "bottom_S"
+   ],
+   "description": "Réduit fortement la traînée en haut des boosters.",
+   "durability": 200,
+   "reliability": 1.0,
+   "wear": {
+    "type": "time",
+    "rate": 0.0001
+   },
+   "failure_modes": [
+    {
+     "type": "structural_fatigue",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 1.25,
+    "radius_m": 0.625
+   }
+  },
+  {
+   "id": "fin_basic",
+   "name": "Aileron de base",
+   "category": "aero",
+   "size": "XS",
+   "mass_dry": 0.01,
+   "cost": 25,
+   "lift_coefficient": 0.12,
+   "control_surface": false,
+   "crash_tolerance": 12,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "radial"
+   ],
+   "description": "Aileron fixe, stabilise les fusées sans gimbal.",
+   "durability": 150,
+   "reliability": 1.0,
+   "wear": {
+    "type": "time",
+    "rate": 0.0001
+   },
+   "failure_modes": [
+    {
+     "type": "structural_fatigue",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.7,
+    "radius_m": 0.5
+   }
+  },
+  {
+   "id": "fin_control",
+   "name": "Aileron orientable AV-R8",
+   "category": "aero",
+   "size": "XS",
+   "mass_dry": 0.02,
+   "cost": 220,
+   "lift_coefficient": 0.19,
+   "control_surface": true,
+   "deflection_deg": 20,
+   "crash_tolerance": 12,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "radial"
+   ],
+   "description": "Contrôle actif en atmosphère.",
+   "durability": 150,
+   "reliability": 0.98,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.001
+   },
+   "failure_modes": [
+    {
+     "type": "actuator_jam",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.9,
+    "radius_m": 0.65
+   }
+  },
+  {
+   "id": "fairing_m",
+   "name": "Coiffe 2.5m",
+   "category": "aero",
+   "size": "M",
+   "mass_dry": 0.175,
+   "cost": 900,
+   "crash_tolerance": 9,
+   "max_temp": 2600,
+   "attach_nodes": [
+    "bottom_M"
+   ],
+   "description": "Protège la charge utile pendant l'ascension. Largable.",
+   "durability": 250,
+   "reliability": 0.99,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.0
+   },
+   "failure_modes": [
+    {
+     "type": "decoupler_no_fire",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 3.2,
+    "radius_m": 1.25
+   }
+  },
+  {
+   "id": "chute_mk16",
+   "name": "Parachute Mk16",
+   "category": "recovery",
+   "size": "XS",
+   "mass_dry": 0.1,
+   "cost": 420,
+   "semi_deploy_alt_m": 1000,
+   "full_deploy_alt_m": 500,
+   "drag_deployed": 500,
+   "crash_tolerance": 12,
+   "max_temp": 2500,
+   "attach_nodes": [
+    "bottom_XS"
+   ],
+   "description": "Parachute principal pour capsule Mk1.",
+   "durability": 100,
+   "reliability": 0.98,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.05
+   },
+   "failure_modes": [
+    {
+     "type": "chute_fail_deploy",
+     "weight": 2
+    },
+    {
+     "type": "chute_torn",
+     "weight": 2
+    }
+   ],
+   "geometry": {
+    "height_m": 0.52,
+    "radius_m": 0.31
+   }
+  },
+  {
+   "id": "chute_radial",
+   "name": "Parachute radial",
+   "category": "recovery",
+   "size": "XS",
+   "mass_dry": 0.075,
+   "cost": 400,
+   "semi_deploy_alt_m": 1000,
+   "full_deploy_alt_m": 500,
+   "drag_deployed": 350,
+   "crash_tolerance": 12,
+   "max_temp": 2500,
+   "attach_nodes": [
+    "radial"
+   ],
+   "description": "À monter en paire ou triplet sur les côtés.",
+   "durability": 90,
+   "reliability": 0.975,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.05
+   },
+   "failure_modes": [
+    {
+     "type": "chute_fail_deploy",
+     "weight": 2
+    },
+    {
+     "type": "chute_torn",
+     "weight": 2
+    }
+   ],
+   "geometry": {
+    "height_m": 0.4,
+    "radius_m": 0.3
+   }
+  },
+  {
+   "id": "heatshield_s",
+   "name": "Bouclier thermique 1.25m",
+   "category": "recovery",
+   "size": "S",
+   "mass_dry": 0.3,
+   "ablator_units": 200,
+   "cost": 300,
+   "crash_tolerance": 9,
+   "max_temp": 3300,
+   "attach_nodes": [
+    "top_S",
+    "bottom_S"
+   ],
+   "description": "Indispensable pour les rentrées à haute vitesse.",
+   "durability": 400,
+   "reliability": 0.995,
+   "wear": {
+    "type": "time",
+    "rate": 0.0
+   },
+   "failure_modes": [
+    {
+     "type": "structural_fatigue",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.22,
+    "radius_m": 0.66
+   }
+  },
+  {
+   "id": "battery_s",
+   "name": "Batterie Z-100",
+   "category": "electrical",
+   "size": "XS",
+   "mass_dry": 0.005,
+   "cost": 80,
+   "ec_capacity": 100,
+   "crash_tolerance": 8,
+   "max_temp": 1200,
+   "attach_nodes": [
+    "radial"
+   ],
+   "description": "Batterie radiale compacte.",
+   "durability": 60,
+   "reliability": 0.99,
+   "wear": {
+    "type": "time",
+    "rate": 0.001
+   },
+   "failure_modes": [
+    {
+     "type": "short_circuit",
+     "weight": 2
+    },
+    {
+     "type": "capacity_degraded",
+     "weight": 3
+    }
+   ],
+   "geometry": {
+    "height_m": 0.4,
+    "radius_m": 0.15
+   }
+  },
+  {
+   "id": "solar_panel_1x6",
+   "name": "Panneau solaire OX-4",
+   "category": "electrical",
+   "size": "XS",
+   "mass_dry": 0.0175,
+   "cost": 380,
+   "ec_per_s": 1.64,
+   "retractable": false,
+   "crash_tolerance": 8,
+   "max_temp": 1200,
+   "attach_nodes": [
+    "radial"
+   ],
+   "description": "Déployable, casse en atmosphère à haute vitesse.",
+   "durability": 40,
+   "reliability": 0.97,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.01
+   },
+   "failure_modes": [
+    {
+     "type": "panel_stuck",
+     "weight": 3
+    },
+    {
+     "type": "short_circuit",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 2.2,
+    "radius_m": 0.18
+   }
+  },
+  {
+   "id": "rcs_block",
+   "name": "Bloc RCS RV-105",
+   "category": "control",
+   "size": "XS",
+   "mass_dry": 0.05,
+   "cost": 620,
+   "thrust_per_nozzle_kN": 1.0,
+   "isp_vac": 240,
+   "monoprop_consumption": true,
+   "crash_tolerance": 15,
+   "max_temp": 1500,
+   "attach_nodes": [
+    "radial"
+   ],
+   "description": "Quatre tuyères pour translation et docking.",
+   "durability": 80,
+   "reliability": 0.98,
+   "wear": {
+    "type": "burn",
+    "rate": 0.0005
+   },
+   "failure_modes": [
+    {
+     "type": "rcs_valve_stuck",
+     "weight": 2
+    },
+    {
+     "type": "rcs_blocked",
+     "weight": 3
+    }
+   ],
+   "geometry": {
+    "height_m": 0.16,
+    "radius_m": 0.15
+   }
+  },
+  {
+   "id": "reaction_wheel_s",
+   "name": "Volant d'inertie",
+   "category": "control",
+   "size": "S",
+   "mass_dry": 0.1,
+   "cost": 700,
+   "torque_kNm": 15,
+   "ec_per_s": 0.45,
+   "crash_tolerance": 9,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S",
+    "bottom_S"
+   ],
+   "description": "Contrôle d'attitude sans carburant.",
+   "durability": 120,
+   "reliability": 0.97,
+   "wear": {
+    "type": "time",
+    "rate": 0.003
+   },
+   "failure_modes": [
+    {
+     "type": "wheel_bearing",
+     "weight": 3
+    },
+    {
+     "type": "wheel_seized",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.25,
+    "radius_m": 0.625
+   }
+  },
+  {
+   "id": "docking_port_s",
+   "name": "Port d'amarrage Clamp-O",
+   "category": "control",
+   "size": "S",
+   "mass_dry": 0.05,
+   "cost": 280,
+   "acquire_force_kN": 2,
+   "acquire_range_m": 0.5,
+   "crash_tolerance": 10,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "bottom_S"
+   ],
+   "description": "Amarrage androgyne — deux ports identiques se connectent.",
+   "durability": 200,
+   "reliability": 0.98,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.02
+   },
+   "failure_modes": [
+    {
+     "type": "docking_latch",
+     "weight": 1
+    }
+   ],
+   "geometry": {
+    "height_m": 0.28,
+    "radius_m": 0.47
+   }
+  },
+  {
+   "id": "landing_leg",
+   "name": "Train d'atterrissage LT-1",
+   "category": "utility",
+   "size": "XS",
+   "mass_dry": 0.05,
+   "cost": 440,
+   "suspension_travel_m": 0.3,
+   "max_load_kN": 40,
+   "crash_tolerance": 12,
+   "max_temp": 1200,
+   "attach_nodes": [
+    "radial"
+   ],
+   "description": "Jambe déployable avec suspension pour atterrisseurs.",
+   "durability": 180,
+   "reliability": 0.97,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.015
+   },
+   "failure_modes": [
+    {
+     "type": "leg_stuck",
+     "weight": 2
+    },
+    {
+     "type": "leg_suspension",
+     "weight": 2
+    }
+   ],
+   "geometry": {
+    "height_m": 1.0,
+    "radius_m": 0.18
+   }
+  },
+  {
+   "id": "spare_container_s",
+   "name": "Conteneur de spares S",
+   "category": "utility",
+   "size": "XS",
+   "mass_dry": 0.04,
+   "cost": 350,
+   "spare_capacity_kg": 60,
+   "crash_tolerance": 10,
+   "max_temp": 1500,
+   "attach_nodes": [
+    "radial"
+   ],
+   "durability": 120,
+   "reliability": 0.995,
+   "wear": {
+    "type": "time",
+    "rate": 0.0002
+   },
+   "failure_modes": [
+    {
+     "type": "structural_fatigue",
+     "weight": 1
+    }
+   ],
+   "description": "Caisse à outils orbitale. 60 kg de spares, montage radial.",
+   "geometry": {
+    "height_m": 0.5,
+    "radius_m": 0.3
+   }
+  },
+  {
+   "id": "drill_s",
+   "name": "Foreuse TAU-1",
+   "category": "isru",
+   "size": "XS",
+   "mass_dry": 0.12,
+   "cost": 900,
+   "extract_rate_kg_per_h": 15,
+   "crash_tolerance": 8,
+   "max_temp": 1400,
+   "attach_nodes": [
+    "radial"
+   ],
+   "durability": 100,
+   "reliability": 0.96,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.02
+   },
+   "failure_modes": [
+    {
+     "type": "actuator_jam",
+     "weight": 3
+    },
+    {
+     "type": "structural_fatigue",
+     "weight": 1
+    }
+   ],
+   "description": "Forage de surface. Nécessite g > 0.05 OU un ancrage.",
+   "geometry": {
+    "height_m": 0.8,
+    "radius_m": 0.15
+   }
+  },
+  {
+   "id": "drill_m",
+   "name": "Foreuse TAU-2",
+   "category": "isru",
+   "size": "S",
+   "mass_dry": 0.4,
+   "cost": 2800,
+   "extract_rate_kg_per_h": 60,
+   "crash_tolerance": 8,
+   "max_temp": 1400,
+   "attach_nodes": [
+    "radial"
+   ],
+   "durability": 180,
+   "reliability": 0.95,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.02
+   },
+   "failure_modes": [
+    {
+     "type": "actuator_jam",
+     "weight": 3
+    },
+    {
+     "type": "structural_fatigue",
+     "weight": 1
+    }
+   ],
+   "description": "Forage lourd. Micro-g: exige 2 points d'ancrage (SPEC-COOP hooks).",
+   "geometry": {
+    "height_m": 1.2,
+    "radius_m": 0.3
+   }
+  },
+  {
+   "id": "cargo_bay_s",
+   "name": "Soute cargo S",
+   "category": "isru",
+   "size": "S",
+   "mass_dry": 0.2,
+   "cost": 600,
+   "resource_capacity_kg": 150,
+   "crash_tolerance": 9,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S",
+    "bottom_S"
+   ],
+   "durability": 220,
+   "reliability": 0.99,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.005
+   },
+   "failure_modes": [
+    {
+     "type": "actuator_jam",
+     "weight": 2
+    },
+    {
+     "type": "structural_fatigue",
+     "weight": 1
+    }
+   ],
+   "description": "Cale à minerai. La trappe peut coincer, évidemment.",
+   "geometry": {
+    "height_m": 1.2,
+    "radius_m": 0.625
+   }
+  },
+  {
+   "id": "cargo_bay_m",
+   "name": "Soute cargo M",
+   "category": "isru",
+   "size": "M",
+   "mass_dry": 0.6,
+   "cost": 1800,
+   "resource_capacity_kg": 600,
+   "crash_tolerance": 9,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_M",
+    "bottom_M"
+   ],
+   "durability": 380,
+   "reliability": 0.99,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.005
+   },
+   "failure_modes": [
+    {
+     "type": "actuator_jam",
+     "weight": 2
+    },
+    {
+     "type": "structural_fatigue",
+     "weight": 1
+    }
+   ],
+   "description": "600 kg de cale. La rentrée avec ça plein est un sport.",
+   "geometry": {
+    "height_m": 1.8,
+    "radius_m": 1.25
+   }
+  },
+  {
+   "id": "scanner_orbital",
+   "name": "Scanner d'anomalies",
+   "category": "science",
+   "size": "XS",
+   "mass_dry": 0.08,
+   "cost": 1500,
+   "scan_range_km": 250,
+   "scan_cone_deg": 15,
+   "ec_per_s": 0.8,
+   "crash_tolerance": 6,
+   "max_temp": 1200,
+   "attach_nodes": [
+    "radial"
+   ],
+   "durability": 50,
+   "reliability": 0.97,
+   "wear": {
+    "type": "time",
+    "rate": 0.002
+   },
+   "failure_modes": [
+    {
+     "type": "short_circuit",
+     "weight": 2
+    },
+    {
+     "type": "avionics_glitch",
+     "weight": 2
+    }
+   ],
+   "description": "Détecte anomalies (artefacts) et composition des astéroïdes. Bruit de localisation: ±(20-2*science) km.",
+   "geometry": {
+    "height_m": 0.4,
+    "radius_m": 0.2
+   }
+  },
+  {
+   "id": "grappin",
+   "name": "Grappin d'ancrage",
+   "category": "utility",
+   "size": "S",
+   "mass_dry": 0.15,
+   "cost": 2200,
+   "crash_tolerance": 12,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_S"
+   ],
+   "durability": 160,
+   "reliability": 0.96,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.03
+   },
+   "failure_modes": [
+    {
+     "type": "docking_latch",
+     "weight": 2
+    },
+    {
+     "type": "actuator_jam",
+     "weight": 2
+    }
+   ],
+   "description": "Capture astéroïdes et épaves sans port. Remorquage (SPEC-MULTI-03).",
+   "geometry": {
+    "height_m": 0.6,
+    "radius_m": 0.625
+   }
+  },
+  {
+   "id": "tank_cryo_m",
+   "name": "Réservoir cryo 2.5m",
+   "category": "fuel_tank",
+   "size": "M",
+   "mass_dry": 2.4,
+   "mass_wet": 18.4,
+   "fuel_units": 3200,
+   "cost": 6500,
+   "crash_tolerance": 6,
+   "max_temp": 2000,
+   "attach_nodes": [
+    "top_M",
+    "bottom_M"
+   ],
+   "durability": 380,
+   "reliability": 0.99,
+   "wear": {
+    "type": "time",
+    "rate": 0.0005
+   },
+   "failure_modes": [
+    {
+     "type": "fuel_leak",
+     "weight": 4
+    },
+    {
+     "type": "tank_rupture",
+     "weight": 1
+    }
+   ],
+   "boiloff": {
+    "rate_units_per_h": 2.0,
+    "suppressed_by": "radiator_s actif"
+   },
+   "description": "Zéro boil-off si radiateurs actifs. Protège aussi la cryolite en soute adjacente.",
+   "geometry": {
+    "height_m": 4.8,
+    "radius_m": 1.25
+   }
+  },
+  {
+   "id": "radiator_s",
+   "name": "Radiateur déployable",
+   "category": "thermal",
+   "size": "XS",
+   "mass_dry": 0.05,
+   "cost": 450,
+   "heat_dissipation_kw": 50,
+   "ec_per_s": 0.1,
+   "crash_tolerance": 6,
+   "max_temp": 2500,
+   "attach_nodes": [
+    "radial"
+   ],
+   "durability": 40,
+   "reliability": 0.97,
+   "wear": {
+    "type": "cycle",
+    "rate": 0.01
+   },
+   "failure_modes": [
+    {
+     "type": "panel_stuck",
+     "weight": 3
+    },
+    {
+     "type": "short_circuit",
+     "weight": 1
+    }
+   ],
+   "description": "Déployable, fragile en atmosphère. Supprime le boil-off et garde la cryolite < 280 K.",
+   "geometry": {
+    "height_m": 1.5,
+    "radius_m": 0.1
+   }
+  },
+  {
+   "id": "engine_ant_x",
+   "name": "Moteur 'Fourmi-X'",
+   "category": "engine",
+   "size": "XS",
+   "mass_dry": 0.02,
+   "cost": 4000,
+   "thrust_vac": 2.4,
+   "thrust_asl": 0.6,
+   "isp_vac": 420,
+   "isp_asl": 90,
+   "gimbal_deg": 0,
+   "crash_tolerance": 7,
+   "max_temp": 2600,
+   "attach_nodes": [
+    "top_XS"
+   ],
+   "durability": 80,
+   "reliability": 0.995,
+   "wear": {
+    "type": "ignition",
+    "rate": 0.002
+   },
+   "failure_modes": [
+    {
+     "type": "engine_shutdown",
+     "weight": 1
+    },
+    {
+     "type": "thrust_loss",
+     "weight": 1
+    }
+   ],
+   "description": "Rétro-conception Précurseur. Isp 420, quasi infaillible. On ignore pourquoi il marche.",
+   "geometry": {
+    "height_m": 0.5,
+    "radius_m": 0.31
+   }
+  }
+ ],
+ "failure_modes_catalog": {
+  "engine_shutdown": {
+   "name": "Panne turbopompe",
+   "effect": "thrust = 0, moteur inerte",
+   "severity": "critical",
+   "repairable_eva": true,
+   "repair_time_s": 120,
+   "required_spare": "module_turbopompe"
+  },
+  "thrust_loss": {
+   "name": "Perte de performance",
+   "effect": "thrust *= 0.4-0.8 (aléatoire)",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 60,
+   "required_spare": "module_turbopompe"
+  },
+  "gimbal_stuck": {
+   "name": "Vérin de gimbal bloqué",
+   "effect": "gimbal figé à son angle actuel",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 90,
+   "required_spare": "kit_mecanique"
+  },
+  "engine_fire": {
+   "name": "Surchauffe / feu moteur",
+   "effect": "dégâts continus 5 HP/s aux pièces adjacentes, explosion si non éteint en 30s",
+   "severity": "critical",
+   "repairable_eva": false,
+   "required_spare": null
+  },
+  "fuel_leak": {
+   "name": "Fuite de carburant",
+   "effect": "perte 0.5-3 unités/s jusqu'à réparation",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 45,
+   "required_spare": "kit_etancheite"
+  },
+  "tank_rupture": {
+   "name": "Rupture structurelle",
+   "effect": "perte instantanée 50% du carburant + 40 dégâts",
+   "severity": "critical",
+   "repairable_eva": false,
+   "required_spare": null
+  },
+  "srb_burnthrough": {
+   "name": "Percement de tuyère",
+   "effect": "explosion après 5-15s (préavis sonore/visuel)",
+   "severity": "critical",
+   "repairable_eva": false,
+   "required_spare": null
+  },
+  "srb_thrust_asym": {
+   "name": "Poussée asymétrique",
+   "effect": "couple parasite aléatoire 5-20 kNm",
+   "severity": "major",
+   "repairable_eva": false,
+   "required_spare": null
+  },
+  "decoupler_no_fire": {
+   "name": "Séparation refusée",
+   "effect": "le découpleur ne s'active pas (retenter = 50%)",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 30,
+   "required_spare": "cartouche_pyro"
+  },
+  "premature_sep": {
+   "name": "Séparation intempestive",
+   "effect": "se déclenche seul sous vibration (Q > 20 kPa)",
+   "severity": "critical",
+   "repairable_eva": false,
+   "required_spare": null
+  },
+  "chute_fail_deploy": {
+   "name": "Parachute bloqué",
+   "effect": "ne se déploie pas (secouer/EVA = 30% de sauver)",
+   "severity": "critical",
+   "repairable_eva": true,
+   "repair_time_s": 20,
+   "required_spare": "cartouche_pyro"
+  },
+  "chute_torn": {
+   "name": "Voilure déchirée",
+   "effect": "drag *= 0.5",
+   "severity": "major",
+   "repairable_eva": false,
+   "required_spare": null
+  },
+  "avionics_glitch": {
+   "name": "Bug avionique",
+   "effect": "SAS/pilotage coupé 10-60s, redémarrage auto",
+   "severity": "minor",
+   "repairable_eva": false,
+   "required_spare": null
+  },
+  "comms_loss": {
+   "name": "Perte de liaison",
+   "effect": "sonde incontrôlable jusqu'à reboot (EC * 2 pendant 30s)",
+   "severity": "major",
+   "repairable_eva": false,
+   "required_spare": null
+  },
+  "short_circuit": {
+   "name": "Court-circuit",
+   "effect": "drain 5 EC/s + désactive la pièce",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 40,
+   "required_spare": "kit_electrique"
+  },
+  "capacity_degraded": {
+   "name": "Capacité dégradée",
+   "effect": "ec_capacity *= 0.5",
+   "severity": "minor",
+   "repairable_eva": false,
+   "required_spare": null
+  },
+  "panel_stuck": {
+   "name": "Déploiement bloqué",
+   "effect": "panneau non déployé, production nulle",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 60,
+   "required_spare": "kit_electrique"
+  },
+  "wheel_bearing": {
+   "name": "Roulement usé",
+   "effect": "torque *= 0.3 + vibrations",
+   "severity": "minor",
+   "repairable_eva": true,
+   "repair_time_s": 90,
+   "required_spare": "kit_mecanique"
+  },
+  "wheel_seized": {
+   "name": "Volant grippé",
+   "effect": "torque = 0",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 120,
+   "required_spare": "kit_mecanique"
+  },
+  "rcs_valve_stuck": {
+   "name": "Valve RCS bloquée ouverte",
+   "effect": "fuite monoprop 0.2 u/s + poussée parasite",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 30,
+   "required_spare": "kit_etancheite"
+  },
+  "rcs_blocked": {
+   "name": "Tuyère obstruée",
+   "effect": "1 tuyère sur 4 inopérante",
+   "severity": "minor",
+   "repairable_eva": true,
+   "repair_time_s": 20,
+   "required_spare": null
+  },
+  "docking_latch": {
+   "name": "Verrou d'amarrage HS",
+   "effect": "impossible de docker/undocker",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 60,
+   "required_spare": "kit_mecanique"
+  },
+  "leg_stuck": {
+   "name": "Jambe bloquée",
+   "effect": "ne se déploie/replie pas",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 45,
+   "required_spare": "kit_mecanique"
+  },
+  "leg_suspension": {
+   "name": "Suspension cassée",
+   "effect": "crash_tolerance de la jambe *= 0.4",
+   "severity": "minor",
+   "repairable_eva": true,
+   "repair_time_s": 60,
+   "required_spare": "kit_mecanique"
+  },
+  "actuator_jam": {
+   "name": "Actionneur d'aileron grippé",
+   "effect": "surface de contrôle figée",
+   "severity": "major",
+   "repairable_eva": true,
+   "repair_time_s": 45,
+   "required_spare": "kit_mecanique"
+  },
+  "structural_fatigue": {
+   "name": "Fatigue structurelle",
+   "effect": "durability max *= 0.7 (permanent)",
+   "severity": "minor",
+   "repairable_eva": false,
+   "required_spare": null
+  }
+ },
+ "spares_catalog": {
+  "kit_etancheite": {
+   "name": "Kit d'étanchéité",
+   "mass_kg": 8,
+   "cost": 300
+  },
+  "kit_mecanique": {
+   "name": "Kit mécanique",
+   "mass_kg": 15,
+   "cost": 550
+  },
+  "kit_electrique": {
+   "name": "Kit électrique",
+   "mass_kg": 6,
+   "cost": 250
+  },
+  "module_turbopompe": {
+   "name": "Module turbopompe",
+   "mass_kg": 45,
+   "cost": 2400,
+   "eva_slots": 2
+  },
+  "cartouche_pyro": {
+   "name": "Cartouche pyrotechnique",
+   "mass_kg": 4,
+   "cost": 180
+  },
+  "kit_universel": {
+   "name": "Kit universel Précurseur",
+   "mass_kg": 10,
+   "cost": null,
+   "note": "répare n'importe quel mode y c. critical, ignore required_spare. Source unique: Vaisseau-Semence (x3) + tech 'heritage_precurseur'. Ne s'achète pas."
+  }
+ }
+}

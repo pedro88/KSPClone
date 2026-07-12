@@ -5,6 +5,7 @@ namespace KSPClone.SimCore
         RequestWarp = 0,
         ApproveWarp = 1,
         OccupyStation = 2,
+        Stage = 3,
     }
 
     /// <summary>
@@ -42,5 +43,10 @@ namespace KSPClone.SimCore
 
         public static ClientCommand OccupyStation(VesselId vesselId, Station station) =>
             new(ClientCommandType.OccupyStation, 0.0, default, vesselId, station);
+
+        // Staging is the Engineer's system (StationSystemMap); the station field
+        // carries Engineer as documentation — the server checks authority itself.
+        public static ClientCommand Stage(VesselId vesselId) =>
+            new(ClientCommandType.Stage, 0.0, default, vesselId, Station.Engineer);
     }
 }

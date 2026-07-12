@@ -48,6 +48,14 @@ namespace KSPClone.SimCore
         public Vector3d? CachedAngularVelocity { get; set; }
 
         /// <summary>
+        /// Most recent world-frame orientation of the active rigid body, written
+        /// back by the integrator each tick and replicated in the snapshot so the
+        /// client can render (and predict) the true attitude instead of guessing
+        /// it from the velocity heading (ADR-0019). Null while on-rails.
+        /// </summary>
+        public Quaterniond? CachedOrientation { get; set; }
+
+        /// <summary>
         /// Highest pilot-input client tick the server has applied to this
         /// vessel (the reconciliation ack — ADR-0013 §7). Stamped into every
         /// snapshot so the client can reset to authoritative state and replay
@@ -77,6 +85,13 @@ namespace KSPClone.SimCore
         /// (M1-T08, Slice 1.2).
         /// </summary>
         public Vector3d AttitudeCommand { get; set; }
+
+        /// <summary>
+        /// Number of stages already fired on this vessel (PHYS-8). Indexes into
+        /// the vessel's <see cref="StagingPlan"/>; the next staging command fires
+        /// <c>Steps[StageIndex]</c> and advances this. 0 at launch.
+        /// </summary>
+        public int StageIndex { get; set; }
 
         /// <summary>
         /// True iff the vessel is propagated analytically (no bubble, no

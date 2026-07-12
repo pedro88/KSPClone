@@ -26,6 +26,26 @@ namespace KSPClone.Net
         /// <summary>Fired for each authoritative snapshot bundle.</summary>
         public event Action<SnapshotBundle>? SnapshotReceived;
 
+        // --- VAB / Design channel (M3) ---
+        public event Action<DesignSnapshotMessage>? DesignSnapshotReceived;
+        public event Action<EditOpBroadcastMessage>? EditOpBroadcastReceived;
+        public event Action<EditOpAckMessage>? EditOpAckReceived;
+        public event Action<LockBroadcastMessage>? LockBroadcastReceived;
+        public event Action<DesignLaunchedMessage>? DesignLaunchedReceived;
+
+        public void JoinDesign(Construction.DesignId d) =>
+            _transport.Send(DesignWireCodec.EncodeJoin(new JoinDesignMessage(d)));
+        public void LeaveDesign(Construction.DesignId d) =>
+            _transport.Send(DesignWireCodec.EncodeLeave(new LeaveDesignMessage(d)));
+        public void SubmitEditOp(Construction.DesignId d, long tempId, Construction.EditOp op) =>
+            _transport.Send(DesignWireCodec.EncodeSubmit(new EditOpSubmitMessage(d, tempId, op)));
+        public void ClaimLock(Construction.DesignId d, Construction.NodeId n) =>
+            _transport.Send(DesignWireCodec.EncodeClaimLock(new LockRequestMessage(d, n)));
+        public void ReleaseLock(Construction.DesignId d, Construction.NodeId n) =>
+            _transport.Send(DesignWireCodec.EncodeReleaseLock(new LockRequestMessage(d, n)));
+        public void LaunchDesign(Construction.DesignId d) =>
+            _transport.Send(DesignWireCodec.EncodeLaunch(new LaunchDesignMessage(d)));
+
         private readonly IClientTransport _transport;
         private readonly Dictionary<VesselId, VesselInterpolator> _interpolators = new();
 
@@ -46,6 +66,10 @@ namespace KSPClone.Net
         /// <summary>Ask the server to occupy a station (ADR-0016). Pilot triggers promotion/resume.</summary>
         public void OccupyStation(VesselId vesselId, Station station) =>
             _transport.Send(WireCodec.EncodeClientCommand(ClientCommand.OccupyStation(vesselId, station)));
+
+        /// <summary>Ask the server to fire the next stage (PHYS-8). Server checks Engineer authority.</summary>
+        public void Stage(VesselId vesselId) =>
+            _transport.Send(WireCodec.EncodeClientCommand(ClientCommand.Stage(vesselId)));
 
         /// <summary>Send a pilot input on the same channel as state (NET-1/NET-2).</summary>
         public void SendPilotInput(PilotInputMessage input) =>
@@ -87,6 +111,22 @@ namespace KSPClone.Net
                         interp.OnSnapshot(snap);
                     }
                     SnapshotReceived?.Invoke(bundle);
+                    break;
+
+                case MessageType.DesignSnapshot:
+                    DesignSnapshotReceived?.Invoke(DesignWireCodec.DecodeSnapshot(data));
+                    break;
+                case MessageType.EditOpBroadcast:
+                    EditOpBroadcastReceived?.Invoke(DesignWireCodec.DecodeBroadcast(data));
+                    break;
+                case MessageType.EditOpAck:
+                    EditOpAckReceived?.Invoke(DesignWireCodec.DecodeAck(data));
+                    break;
+                case MessageType.LockBroadcast:
+                    LockBroadcastReceived?.Invoke(DesignWireCodec.DecodeLockBroadcast(data));
+                    break;
+                case MessageType.DesignLaunched:
+                    DesignLaunchedReceived?.Invoke(DesignWireCodec.DecodeLaunched(data));
                     break;
             }
         }

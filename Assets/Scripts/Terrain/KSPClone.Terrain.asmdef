@@ -1,0 +1,14 @@
+{
+    "name": "KSPClone.Terrain",
+    "rootNamespace": "KSPClone.Terrain",
+    "references": ["KSPClone.SimCore"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

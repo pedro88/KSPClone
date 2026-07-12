@@ -1,3 +1,5 @@
+#nullable enable annotations
+
 using System.Collections.Generic;
 using KSPClone.SimCore;
 
@@ -14,17 +16,26 @@ namespace KSPClone.Net
     {
         private readonly IServerTransport _transport;
         private readonly ServerSimulation _sim;
+        private readonly ServerVabHost _vab;
         private readonly Dictionary<int, PlayerId> _peerToPlayer = new();
         private readonly Dictionary<PlayerId, int> _playerToPeer = new();
 
-        public ServerNetHost(IServerTransport transport, ServerSimulation sim)
+        public ServerNetHost(IServerTransport transport, ServerSimulation sim,
+            KSPClone.Construction.IDesignPersistence? designPersistence = null)
         {
             _transport = transport;
             _sim = sim;
+            _vab = new ServerVabHost(sim, SendToPlayer, designPersistence);
             _transport.PeerConnected += OnPeerConnected;
             _transport.PeerDisconnected += OnPeerDisconnected;
             _transport.Received += OnReceived;
             _sim.SnapshotEmitted += OnSnapshot;
+        }
+
+        private void SendToPlayer(System.Guid player, byte[] bytes)
+        {
+            if (_playerToPeer.TryGetValue(new PlayerId(player), out var peer))
+                _transport.Send(peer, bytes);
         }
 
         public void Poll() => _transport.Poll();
@@ -40,6 +51,7 @@ namespace KSPClone.Net
         private void OnPeerDisconnected(int peerId)
         {
             if (!_peerToPlayer.TryGetValue(peerId, out var pid)) return;
+            _vab.OnPlayerDisconnect(pid.Value);
             _sim.Disconnect(pid);
             _peerToPlayer.Remove(peerId);
             _playerToPeer.Remove(pid);
@@ -58,6 +70,10 @@ namespace KSPClone.Net
                     // Authority is checked server-side against the Pilot occupant (ADR-0016).
                     _sim.SubmitPilotInput(pid, WireCodec.DecodePilotInput(data));
                     break;
+                default:
+                    // Design/VAB channel (tags 5–14) — routed to the construction host.
+                    _vab.Handle(pid.Value, data);
+                    break;
             }
         }
 
@@ -73,6 +89,9 @@ namespace KSPClone.Net
                     break;
                 case ClientCommandType.OccupyStation:
                     _sim.OccupyStation(pid, cmd.VesselId, cmd.Station);
+                    break;
+                case ClientCommandType.Stage:
+                    _sim.RequestStage(pid, cmd.VesselId);
                     break;
             }
         }

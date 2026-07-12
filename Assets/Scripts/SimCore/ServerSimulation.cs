@@ -1,6 +1,7 @@
 #nullable enable annotations
 
 using System;
+using System.Collections.Generic;
 
 namespace KSPClone.SimCore
 {
@@ -37,6 +38,10 @@ namespace KSPClone.SimCore
         /// <summary>Mass + engine specs by vessel id. Owned here (ADR-0016 craft-seed decision); populated by the host from the world seed; consumed by the injected <see cref="IBubbleStepper"/>.</summary>
         public VesselMassRegistry Masses { get; }
         public VesselEngineRegistry Engines { get; }
+        /// <summary>Per-vessel staging plans, built by the launch boundary (PHYS-8, BUILD-4).</summary>
+        public VesselStagingRegistry StagingPlans { get; }
+        /// <summary>Splits a rigid vessel at its next stage boundary (PHYS-8).</summary>
+        public StagingController Staging { get; }
 
         // --- Crew / control (ADR-0016, M2) ---
         public ControlRegistry Controls { get; }
@@ -63,6 +68,10 @@ namespace KSPClone.SimCore
         private readonly WarpAutoLimit _autoLimit;
         private readonly WarpSafeEvaluator _warpSafe;
         private IBubbleStepper _stepper;
+
+        // Stage requests accepted this frame, drained after the physics step so
+        // the split observes settled state (PHYS-8).
+        private readonly Queue<VesselId> _stageQueue = new();
 
         // Whether a vessel currently has a present crew member. Defaults to
         // "unoccupied"; the control layer (ADR-0016) overrides it via
@@ -101,6 +110,8 @@ namespace KSPClone.SimCore
             Suspension = new SuspensionController(World, Bubbles, SuspendedSnapshots, _warpSafe);
             Masses = new VesselMassRegistry();
             Engines = new VesselEngineRegistry();
+            StagingPlans = new VesselStagingRegistry();
+            Staging = new StagingController(World, Bubbles, Masses, Engines, StagingPlans);
 
             Controls = new ControlRegistry();
             Inputs = new InputChannel(World);
@@ -159,6 +170,7 @@ namespace KSPClone.SimCore
             BubbleManager.RunClusteringPass(World.Vessels.Values); // 3. assign / merge / split bubbles
             Stations.Tick(World.Vessels.Values, Controls, dtSeconds); // 3b. automation fills unoccupied stations (CREW-4)
             _stepper.Step(dtSeconds);                      // 4. active-physics integration (injected)
+            DrainStageQueue();                             // 4b. fire queued stage separations (PHYS-8)
             Demotion.RunPass();                            // 5. unattended + warp-safe → on-rails
             Suspension.RunSuspensionPass(vid => _occupancy(vid)); // 6. unattended + not-safe → suspended
             _autoLimit.Tick();                             // 7. warp auto-limit (M0)
@@ -205,6 +217,31 @@ namespace KSPClone.SimCore
                 else if (v.State == VesselState.OnRails) Promotion.RequestPlayerLoad(vessel);
             }
             return true;
+        }
+
+        /// <summary>
+        /// Request a staging event on a vessel (PHYS-8). Authority (CREW-1,
+        /// Art. 6): staging is the Engineer's system. If a human holds the
+        /// Engineer seat only they may fire it; if that seat is vacant, any
+        /// present crew on the vessel may — the vacant-console fallback (in the
+        /// spirit of CREW-4 automation). Refused requests are counted on
+        /// <see cref="RejectedStationInputs"/>. Accepted requests queue and fire
+        /// after the next physics step.
+        /// </summary>
+        public bool RequestStage(PlayerId player, VesselId vesselId)
+        {
+            if (!World.Vessels.ContainsKey(vesselId)) { RejectedStationInputs++; return false; }
+            var engineer = Controls.Owner(vesselId, Station.Engineer);
+            bool authorized = engineer is { } e ? e.Equals(player) : Controls.Occupies(player, vesselId);
+            if (!authorized) { RejectedStationInputs++; return false; }
+            _stageQueue.Enqueue(vesselId);
+            return true;
+        }
+
+        private void DrainStageQueue()
+        {
+            while (_stageQueue.Count > 0)
+                Staging.FireStage(_stageQueue.Dequeue());
         }
 
         /// <summary>
