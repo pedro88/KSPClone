@@ -74,6 +74,7 @@ IDs are stable. Tasks cite them. Terms in *italics* are defined in [CONTEXT.md](
 - **NAV-5** The system shall register a vessel's *maneuver-node* time as a *POI* so an *on-rails warp* auto-limits to it (TIME-4).
 - **NAV-6** While a vessel has an active *maneuver node*, the system shall present, in the cockpit, its *burn guidance*: the node's *burn direction* (the world-space orientation of its Δv at *node* time) as an attitude cue seated crew hand-align to (Art. 5), and the burn's *time-to-ignition* counting down to an ignition centred on the *node* time.
 - **NAV-7** While a vessel has an active *maneuver node*, the system shall present, in the cockpit, the burn's estimated *duration* and its *remaining Δv* — derived from the vessel's thrust, mass and *Isp* — decreasing the *remaining Δv* as the burn is flown.
+- **NAV-8** While the *map view* shows a vessel's *orbit*, the system shall present its orbital readouts (apoapsis, periapsis, period, inclination, eccentricity) and mark its *ascending* and *descending nodes* — where the orbit crosses its parent's reference plane — so the crew can plan plane changes; the node markers are omitted for a near-equatorial orbit, where the nodes are undefined.
 
 ## COMMS — signal & ground control
 

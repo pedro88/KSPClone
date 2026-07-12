@@ -129,6 +129,20 @@ namespace KSPClone.Client
             if (_vesselOrbit is Orbit vo)
                 DrawPrediction(vo, now, focusPos, "Vessel");
 
+            // Ascending / descending nodes of the vessel's orbit (NAV-8): where it
+            // crosses its parent's reference plane — plane-change planning aids.
+            if (_vesselOrbit is Orbit voN && OrbitNodes.HasDistinctNodes(voN))
+            {
+                try
+                {
+                    var nodeParent = _registry.WorldPositionOf(voN.ParentBody, now);
+                    var (an, dn) = OrbitNodes.NodePositions(voN, _registry);
+                    AddMarker(an + nodeParent, focusPos, 0.06f, new Color(0.4f, 0.8f, 1f), "Map_AscendingNode");
+                    AddMarker(dn + nodeParent, focusPos, 0.06f, new Color(1f, 0.5f, 0.7f), "Map_DescendingNode");
+                }
+                catch (System.NotSupportedException) { /* hyperbolic segment: no nodes drawn */ }
+            }
+
             if (_plannedNode is ManeuverNode node && _vesselOrbit is Orbit current)
             {
                 // A large burn can push the post-burn conic hyperbolic;
@@ -208,6 +222,19 @@ namespace KSPClone.Client
             for (int i = 0; i < pts.Length; i++)
                 lr.SetPosition(i, ToMap(pts[i] + parentWorld, focusPos));
             _rig.Add(go);
+        }
+
+        // A small colliderless sphere marker on the map layer at a world position.
+        private void AddMarker(Vector3d world, Vector3d focusPos, float scale, Color color, string name)
+        {
+            var m = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            m.name = name;
+            Object.Destroy(m.GetComponent<Collider>());
+            m.transform.SetParent(transform, false);
+            m.transform.localPosition = ToMap(world, focusPos);
+            m.transform.localScale = Vector3.one * scale;
+            m.GetComponent<Renderer>().material.color = color;
+            _rig.Add(m);
         }
 
         private Vector3 ToMap(Vector3d world, Vector3d focus)

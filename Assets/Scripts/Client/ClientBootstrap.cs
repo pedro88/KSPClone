@@ -330,7 +330,7 @@ namespace KSPClone.Client
             if (!MapOpen || Flight.ControlledVesselId is not VesselId id) return;
 
             const float w = 270f;
-            GUILayout.BeginArea(new Rect(12, 12, w, 580), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12, 12, w, 660), GUI.skin.box);
             GUILayout.Label("<b>MAP</b>  <i>scroll=zoom, right-drag=rotate, click a body=destination</i>");
 
             GUILayout.BeginHorizontal();
@@ -340,6 +340,7 @@ namespace KSPClone.Client
 
             double now = Flight.ServerGameTime;
             DrawWarpControls(now);
+            DrawOrbitInfo(id);
             GUILayout.Label($"T-{_nav.LeadSeconds:F0} s   Δv {_nav.TotalDvMps:F1} m/s");
             GUILayout.Label($"prograde {_nav.ProgradeMps:F0}  normal {_nav.NormalMps:F0}  radial {_nav.RadialOutMps:F0}");
 
@@ -436,6 +437,35 @@ namespace KSPClone.Client
             GUILayout.EndHorizontal();
             if (!warping)
                 GUILayout.Label("<i>Warp → (Approve) to engage. Refused if a vessel isn't warp-stable.</i>");
+        }
+
+        // Live orbital readouts for the controlled vessel (NAV-8): Ap/Pe (altitude
+        // above the parent surface), inclination, eccentricity, period — recovered
+        // from the flown state, same orbit the map draws and marks AN/DN on.
+        private void DrawOrbitInfo(VesselId id)
+        {
+            if (!Peer.World.Vessels.TryGetValue(id, out var hv)) return;
+            var parent = hv.Orbit.ParentBody;
+            if (!_seedBodies.TryGet(parent, out var body)) return;
+            var orbit = LiveOrbit(id, parent) ?? hv.Orbit;
+            double ap = orbit.SemiMajorAxis * (1.0 + orbit.Eccentricity) - body.Radius;
+            double pe = orbit.SemiMajorAxis * (1.0 - orbit.Eccentricity) - body.Radius;
+
+            GUILayout.Space(4);
+            GUILayout.Label($"orbit: {parent}");
+            GUILayout.Label($"Ap {FmtM(ap)}   Pe {FmtM(pe)}");
+            GUILayout.Label($"incl {orbit.Inclination * Mathf.Rad2Deg:F1}°   e {orbit.Eccentricity:F3}   T {FmtDur(orbit.Period(body.GravParameterMu))}");
+        }
+
+        private static string FmtM(double m) =>
+            System.Math.Abs(m) < 1000.0 ? $"{m:F0} m" : $"{m / 1000.0:F0} km";
+
+        private static string FmtDur(double s)
+        {
+            if (double.IsNaN(s) || double.IsInfinity(s) || s <= 0) return "—";
+            if (s < 3600) return $"{s / 60.0:F1} min";
+            if (s < 86400) return $"{s / 3600.0:F1} h";
+            return $"{s / 86400.0:F1} d";
         }
 
         // game-seconds → "Dd HH:MM:SS" mission clock.

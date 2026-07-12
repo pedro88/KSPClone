@@ -79,6 +79,9 @@ The cockpit instruments that let seated crew *hand-fly* a *maneuver node* (the m
 **Map view**:
 The client's off-flight orbital display: bodies' orbits, the active vessel's current orbit and *planned trajectory*, SOI-encounter markers, and the maneuver-node preview. A presentation of authoritative state (and client-local node drafts); holds no physics authority.
 
+**Ascending / descending node**:
+The two points where an *orbit* crosses its parent's reference (equatorial) plane — ascending going "up" (south→north), descending going "down". The line joining them is the *line of nodes*; a plane change costs least when burned normal/anti-normal there. Undefined for a near-equatorial orbit (the orbit lies in the reference plane). Shown on the *map view* (NAV-8) as attitude/plane-change planning aids, not authoritative state.
+
 ## Vessels & simulation
 
 **Warp-safe state**:

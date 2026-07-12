@@ -207,6 +207,10 @@ The map plans the node; the cockpit must tell seated crew how to fly it. Present
 - [x] T54 (M6-T07) — Replicate total thrust (N) in `VesselPropulsion` + wire codec (server already sums it) → enables the burn-duration estimate (NAV-7)
 - [x] T55 (M6-T08) — Cockpit burn director (screen reticle + nose-align angle) + burn duration + time-to-ignition (centred) + live Δv-remaining (NAV-6, NAV-7) *(compile/in-editor validation pending)*
 
+### Slice 6.5 — Map orbital readouts + AN/DN (from ksp-trip-planning gaps)
+Closing the first NAV gap the trip-planning reference flagged: reads over the conics we already compute.
+- [x] T56 (M6-T09) — Ascending/descending-node markers on the map + orbital-info panel (Ap/Pe/incl/ecc/period) for the vessel's live orbit (NAV-8) *(SimCore/Navigation unit-tested; map render in-editor validation pending)*
+
 ---
 
 ## Warp-hold — warp while flying (TIME-8, ADR-0023)

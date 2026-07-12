@@ -43,6 +43,52 @@ namespace KSPClone.Navigation
         }
     }
 
+    /// <summary>
+    /// Ascending / descending nodes of an orbit — the two points where it crosses
+    /// its parent's reference (equatorial) plane (NAV-8). Pure geometry: the node
+    /// positions are fixed on the ellipse (independent of where the vessel is), so
+    /// the map can mark them as plane-change aids. Undefined for a near-equatorial
+    /// orbit, where the whole orbit lies in the reference plane.
+    /// </summary>
+    public static class OrbitNodes
+    {
+        // Below this inclination (rad, ~0.06°) the line of nodes is ill-defined.
+        public const double EquatorialEpsilon = 1e-3;
+
+        public static bool HasDistinctNodes(Orbit o) =>
+            o.Eccentricity < 1.0 && o.Inclination > EquatorialEpsilon && o.Inclination < Math.PI - EquatorialEpsilon;
+
+        /// <summary>Parent-relative positions of the ascending and descending nodes.
+        /// The ascending node is at true anomaly ν = −ω, the descending at ν = π − ω
+        /// (argument of latitude u = ω + ν = 0 / π at the reference-plane crossings).</summary>
+        public static (Vector3d ascending, Vector3d descending) NodePositions(Orbit o, BodyRegistry registry)
+        {
+            double mu = registry.Get(o.ParentBody).GravParameterMu;
+            var an = PositionAtTrueAnomaly(o, registry, mu, Wrap2Pi(-o.ArgumentOfPeriapsis));
+            var dn = PositionAtTrueAnomaly(o, registry, mu, Wrap2Pi(Math.PI - o.ArgumentOfPeriapsis));
+            return (an, dn);
+        }
+
+        // Convert a true anomaly to a game-time on the orbit (any epoch that yields
+        // it — the shape is time-invariant) and reuse the propagator for position.
+        private static Vector3d PositionAtTrueAnomaly(Orbit o, BodyRegistry reg, double mu, double nu)
+        {
+            double e = o.Eccentricity;
+            double eAnom = 2.0 * Math.Atan2(Math.Sqrt(1.0 - e) * Math.Sin(nu / 2.0),
+                                            Math.Sqrt(1.0 + e) * Math.Cos(nu / 2.0));
+            double m = eAnom - e * Math.Sin(eAnom);
+            double t = o.EpochGameTime + (m - o.MeanAnomalyAtEpoch) / o.MeanMotion(mu);
+            var (pos, _) = KeplerPropagator.StateAt(o, t, reg);
+            return pos;
+        }
+
+        private static double Wrap2Pi(double a)
+        {
+            a %= 2.0 * Math.PI;
+            return a < 0.0 ? a + 2.0 * Math.PI : a;
+        }
+    }
+
     // ManeuverNode moved to KSPClone.SimCore (Assets/Scripts/SimCore/ManeuverNode.cs)
     // so the authoritative Vessel can hold it (M6-T01, NAV-1/2). It is reused
     // here via `using KSPClone.SimCore;` for prediction/preview.

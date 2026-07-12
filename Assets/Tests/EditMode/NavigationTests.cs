@@ -154,5 +154,29 @@ namespace KSPClone.Navigation.Tests
             Assert.Less(enc.EndTime, tT, "entry precedes closest approach");
             Assert.AreEqual(lead, tT - enc.EndTime, lead * 0.5, "lead time is physical");
         }
+
+        // --- AN/DN nodes (NAV-8) ---
+
+        [Test]
+        public void OrbitNodes_LieOnReferencePlane_AndAreOpposite()
+        {
+            var o = new Orbit(2_000_000.0, 0.2, 0.5, 0.3, 0.7, 0.0, 0.0, CelestialBodyId.Verdane);
+            Assert.IsTrue(OrbitNodes.HasDistinctNodes(o));
+
+            var (an, dn) = OrbitNodes.NodePositions(o, _reg);
+            // The nodes are, by definition, on the parent's reference plane (z = 0).
+            Assert.Less(Math.Abs(an.Z), 1.0, "Ascending node lies on the reference plane.");
+            Assert.Less(Math.Abs(dn.Z), 1.0, "Descending node lies on the reference plane.");
+            // They sit on opposite sides of the focus (the line of nodes).
+            Assert.Less(Vector3d.Dot(an.Normalized(), dn.Normalized()), -0.999,
+                "AN and DN are diametrically opposed about the focus.");
+        }
+
+        [Test]
+        public void EquatorialOrbit_HasNoDistinctNodes()
+        {
+            var o = new Orbit(2_000_000.0, 0.0, 0.0, 0, 0, 0, 0, CelestialBodyId.Verdane);
+            Assert.IsFalse(OrbitNodes.HasDistinctNodes(o), "An equatorial orbit has no line of nodes.");
+        }
     }
 }
