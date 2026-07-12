@@ -46,6 +46,7 @@ Don't implement orbital math, netcode, physics, or persistence from memory. Each
 - **Persistence (Postgres)** → [docs/references/persistence-postgres.md](docs/references/persistence-postgres.md) — JSONB snapshots, schema, write-through.
 - **Rigid-body physics** → [docs/references/rigidbody-physics.md](docs/references/rigidbody-physics.md) — compound hull, ArticulationBody, runtime dock-merge/stage-split.
 - **KSP MP prior art** → [docs/references/ksp-multiplayer-prior-art.md](docs/references/ksp-multiplayer-prior-art.md) — why subspaces/client-authority/docking-handoff failed; what we do instead.
+- **KSP trip planning** → [docs/references/ksp-trip-planning.md](docs/references/ksp-trip-planning.md) — the plan→warp→execute→correct loop, navball markers, maneuver nodes, Δv/transfer/ejection/plane-change math, mapped to NAV-1…7 and the Navigator/Pilot/ground-control split.
 - **SDD method** → [docs/references/spec-driven-development.md](docs/references/spec-driven-development.md) — the pipeline + EARS patterns.
 
 Caveat: these assume **Unity 6 LTS**; version-specific APIs are flagged inline. Some external links were fetch-blocked — verify those in a browser.
