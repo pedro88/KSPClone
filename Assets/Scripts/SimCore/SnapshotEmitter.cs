@@ -89,12 +89,16 @@ namespace KSPClone.SimCore
         public double GameTime { get; }
         public long Seq { get; }
         public IReadOnlyList<VesselSnapshot> Vessels { get; }
+        /// <summary>Master-clock rate at emission (1.0 = real-time; &gt;1 = warp active).
+        /// Replicated so clients show the mission clock + warp indicator (TIME-8/WH-T01).</summary>
+        public double Rate { get; }
 
-        public SnapshotBundle(double gameTime, long seq, IReadOnlyList<VesselSnapshot> vessels)
+        public SnapshotBundle(double gameTime, long seq, IReadOnlyList<VesselSnapshot> vessels, double rate = 1.0)
         {
             GameTime = gameTime;
             Seq = seq;
             Vessels = vessels;
+            Rate = rate;
         }
     }
 
@@ -193,7 +197,7 @@ namespace KSPClone.SimCore
                     v.CachedOrientation ?? Quaterniond.Identity, v.LastProcessedClientTick,
                     v.ManeuverNode, v.Propulsion, v.Link));
             }
-            var bundle = new SnapshotBundle(t, EmittedSeq, snapshots);
+            var bundle = new SnapshotBundle(t, EmittedSeq, snapshots, _world.Clock.Rate);
             _onBundle?.Invoke(bundle);
             foreach (var sink in _sinks)
                 foreach (var session in _connections.All)

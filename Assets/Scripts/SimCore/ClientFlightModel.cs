@@ -26,6 +26,9 @@ namespace KSPClone.SimCore
         public PredictedVesselState ControlledState => Predictor?.State ?? PredictedVesselState.Identity;
         public ReconciliationDecision LastDecision { get; private set; }
         public double ServerGameTime { get; private set; }
+        /// <summary>Replicated master-clock rate (1.0 = real-time; &gt;1 = warp active).
+        /// Drives the cockpit/map warp indicator (WH-T01).</summary>
+        public double WarpRate { get; private set; } = 1.0;
         public double InterpolationDelay { get; set; } = 0.1;
         public long ClientTick => _clientTick;
 
@@ -94,6 +97,7 @@ namespace KSPClone.SimCore
         public void OnSnapshotBundle(SnapshotBundle bundle)
         {
             ServerGameTime = bundle.GameTime;
+            WarpRate = bundle.Rate;
             foreach (var snap in bundle.Vessels)
             {
                 if (ControlledVesselId is { } cid && snap.VesselId.Equals(cid))

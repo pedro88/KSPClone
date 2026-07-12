@@ -64,6 +64,7 @@ namespace KSPClone.Net
             w.Write((byte)MessageType.Snapshot);
             w.Write(bundle.GameTime);
             w.Write(bundle.Seq);
+            w.Write(bundle.Rate);
             w.Write(bundle.Vessels.Count);
             foreach (var s in bundle.Vessels)
             {
@@ -90,6 +91,7 @@ namespace KSPClone.Net
             r.ReadByte(); // type tag
             var gameTime = r.ReadDouble();
             var seq = r.ReadInt64();
+            var rate = r.ReadDouble();
             var count = r.ReadInt32();
             var vessels = new List<VesselSnapshot>(count);
             for (var i = 0; i < count; i++)
@@ -107,7 +109,7 @@ namespace KSPClone.Net
                 var link = new LinkState((LinkStatus)r.ReadByte(), r.ReadDouble());
                 vessels.Add(new VesselSnapshot(id, t, s, pos, vel, angVel, orient, lastTick, node, prop, link));
             }
-            return new SnapshotBundle(gameTime, seq, vessels);
+            return new SnapshotBundle(gameTime, seq, vessels, rate);
         }
 
         // ---- client → server: command ----

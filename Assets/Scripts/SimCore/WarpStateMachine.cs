@@ -110,6 +110,7 @@ namespace KSPClone.SimCore
             Cancelled = 0,
             AutoLimit = 1,
             HaltedByConnection = 2,
+            HaltedByRequest = 3,
         }
 
         /// <summary>Fired when the FSM transitions to a new state.</summary>

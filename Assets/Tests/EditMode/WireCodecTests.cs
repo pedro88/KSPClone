@@ -45,7 +45,7 @@ namespace KSPClone.SimCore.Tests
             var pos = new Vector3d(1_234.5, -6_789.0, 42.0);
             var vel = new Vector3d(-1.5, 2.5, -3.5);
             var bundle = new SnapshotBundle(789.0, 42L,
-                new List<VesselSnapshot> { new(id, 789.0, 42L, pos, vel) });
+                new List<VesselSnapshot> { new(id, 789.0, 42L, pos, vel) }, rate: 1000.0);
 
             var bytes = WireCodec.EncodeSnapshot(bundle);
             Assert.AreEqual(MessageType.Snapshot, WireCodec.PeekType(bytes));
@@ -53,6 +53,7 @@ namespace KSPClone.SimCore.Tests
             var back = WireCodec.DecodeSnapshot(bytes);
             Assert.AreEqual(789.0, back.GameTime);
             Assert.AreEqual(42L, back.Seq);
+            Assert.AreEqual(1000.0, back.Rate); // warp rate replicated (WH-T01)
             Assert.AreEqual(1, back.Vessels.Count);
             var s = back.Vessels[0];
             Assert.AreEqual(id.Value, s.VesselId.Value);

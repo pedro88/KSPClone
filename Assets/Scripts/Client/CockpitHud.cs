@@ -63,6 +63,7 @@ namespace KSPClone.Client
             if (flight.ControlledState.Position.LengthSquared < 1.0) return;
 
             EnsureTex();
+            DrawClock();
             DrawThrottle();
             DrawLink(id);
             DrawPropulsion(id);
@@ -104,6 +105,23 @@ namespace KSPClone.Client
             GUILayout.Label($"mass : {p.MassKg / 1000.0:F2} t");
             GUILayout.Label($"Δv   : {dv:F0} m/s");
             GUILayout.EndArea();
+        }
+
+        // Mission clock + warp indicator (WH-T01): top-left, so the crew always
+        // sees whether game-time is advancing and at what warp rate.
+        private void DrawClock()
+        {
+            double t = _c.Flight.ServerGameTime;
+            double rate = _c.Flight.WarpRate;
+            long total = t > 0 ? (long)t : 0;
+            long days = total / 86400; total %= 86400;
+            long h = total / 3600; total %= 3600;
+            long m = total / 60; long s = total % 60;
+            var box = new Rect(8f, 8f, 200f, 22f);
+            GUI.DrawTexture(box, _dark);
+            string warp = rate > 1.0001 ? $"  x{rate:0}" : "";
+            GUI.Label(new Rect(box.x + 6f, box.y + 2f, box.width, box.height),
+                $"T {days}d {h:00}:{m:00}:{s:00}{warp}");
         }
 
         private void DrawThrottle()

@@ -102,6 +102,9 @@ namespace KSPClone.Net
                 case ClientCommandType.ApproveWarp:
                     _sim.ApproveWarp(pid);
                     break;
+                case ClientCommandType.StopWarp:
+                    _sim.StopWarp(pid);
+                    break;
                 case ClientCommandType.OccupyStation:
                     _sim.OccupyStation(pid, cmd.VesselId, cmd.Station);
                     break;

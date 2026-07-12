@@ -267,6 +267,14 @@ namespace KSPClone.SimCore
 
         public void ApproveWarp(PlayerId id) => Warp.Approve(id);
 
+        /// <summary>Player-requested warp stop (WH-T01): cancels a pending vote or
+        /// halts an active warp back to real-time.</summary>
+        public void StopWarp(PlayerId id)
+        {
+            if (Warp.State == WarpState.Voting) Warp.Cancel(id);
+            else if (Warp.State == WarpState.Active) Warp.Halt(WarpStateMachine.WarpEndReason.HaltedByRequest);
+        }
+
         // --- Crew / control surface for the transport layer (ADR-0016) ---
 
         /// <summary>

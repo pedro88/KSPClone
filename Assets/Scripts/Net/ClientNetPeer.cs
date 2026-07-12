@@ -67,6 +67,9 @@ namespace KSPClone.Net
         public void ApproveWarp() =>
             _transport.Send(WireCodec.EncodeClientCommand(ClientCommand.ApproveWarp()));
 
+        public void StopWarp() =>
+            _transport.Send(WireCodec.EncodeClientCommand(ClientCommand.StopWarp()));
+
         /// <summary>Ask the server to occupy a station (ADR-0016). Pilot triggers promotion/resume.</summary>
         public void OccupyStation(VesselId vesselId, Station station) =>
             _transport.Send(WireCodec.EncodeClientCommand(ClientCommand.OccupyStation(vesselId, station)));

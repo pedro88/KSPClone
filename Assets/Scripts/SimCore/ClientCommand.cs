@@ -6,6 +6,7 @@ namespace KSPClone.SimCore
         ApproveWarp = 1,
         OccupyStation = 2,
         Stage = 3,
+        StopWarp = 4,
     }
 
     /// <summary>
@@ -40,6 +41,9 @@ namespace KSPClone.SimCore
 
         public static ClientCommand ApproveWarp() =>
             new(ClientCommandType.ApproveWarp, 0.0, default);
+
+        public static ClientCommand StopWarp() =>
+            new(ClientCommandType.StopWarp, 0.0, default);
 
         public static ClientCommand OccupyStation(VesselId vesselId, Station station) =>
             new(ClientCommandType.OccupyStation, 0.0, default, vesselId, station);

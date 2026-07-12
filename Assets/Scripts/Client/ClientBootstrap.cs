@@ -64,6 +64,12 @@ namespace KSPClone.Client
         private double _mapMetersPerUnit = 1e6;
         private float _mapYaw, _mapPitch;
         private CelestialBodyId? _navTarget;
+        // Warp control (WH-T01): a selectable on-rails-useful rate ladder. The
+        // old dev stub offered a single fixed x1000, far too slow to visibly move
+        // week/month-period bodies. `,`/`.` step down/up like KSP.
+        private static readonly double[] WarpLadder = { 5, 50, 1000, 100_000, 1_000_000 };
+        private int _warpLadderIndex = 2; // default x1000
+        private double SelectedWarpRate => WarpLadder[_warpLadderIndex];
 
         // Start (not Awake): if the server lives in the same scene, its Awake
         // has already started the listener by the time we connect here.
@@ -146,6 +152,9 @@ namespace KSPClone.Client
                     _mapPitch = Mathf.Clamp(_mapPitch - Input.GetAxis("Mouse Y") * 4f, -89f, 89f);
                 }
                 UpdateMapCamera();
+                // ,/. step the warp-rate ladder down/up (KSP-style).
+                if (Input.GetKeyDown(KeyCode.Comma)) _warpLadderIndex = System.Math.Max(0, _warpLadderIndex - 1);
+                if (Input.GetKeyDown(KeyCode.Period)) _warpLadderIndex = System.Math.Min(WarpLadder.Length - 1, _warpLadderIndex + 1);
                 // Left-click selects a destination body for transfer planning.
                 if (Input.GetMouseButtonDown(0) && _map != null && _mapCamera != null &&
                     _map.TryPickBody(_mapCamera, Input.mousePosition, out var picked))
@@ -321,7 +330,7 @@ namespace KSPClone.Client
             if (!MapOpen || Flight.ControlledVesselId is not VesselId id) return;
 
             const float w = 270f;
-            GUILayout.BeginArea(new Rect(12, 12, w, 470), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12, 12, w, 580), GUI.skin.box);
             GUILayout.Label("<b>MAP</b>  <i>scroll=zoom, right-drag=rotate, click a body=destination</i>");
 
             GUILayout.BeginHorizontal();
@@ -330,6 +339,7 @@ namespace KSPClone.Client
             GUILayout.EndHorizontal();
 
             double now = Flight.ServerGameTime;
+            DrawWarpControls(now);
             GUILayout.Label($"T-{_nav.LeadSeconds:F0} s   Δv {_nav.TotalDvMps:F1} m/s");
             GUILayout.Label($"prograde {_nav.ProgradeMps:F0}  normal {_nav.NormalMps:F0}  radial {_nav.RadialOutMps:F0}");
 
@@ -396,6 +406,47 @@ namespace KSPClone.Client
             GUILayout.Label($"window in {(plan.NextWindowGameTime - now) / 86400.0:F1} d");
             if (GUILayout.Button("Plan ejection burn @ window"))
                 _nav.SetDraft(plan.NextWindowGameTime - now, plan.DepartureDvMps);
+        }
+
+        // Mission clock + warp state + rate ladder (WH-T01). The clock makes it
+        // obvious whether time is advancing at all; the ladder replaces the fixed
+        // x1000 dev stub with rates high enough to visibly move the planets.
+        private void DrawWarpControls(double now)
+        {
+            GUILayout.Space(4);
+            bool warping = Flight.WarpRate > 1.0001;
+            GUILayout.Label($"clock : {FmtClock(now)}");
+            GUILayout.Label(warping
+                ? $"<color=#7fdfff>WARP  x{Flight.WarpRate:0} ACTIVE</color>"
+                : "warp  : idle (x1)");
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("rate", GUILayout.Width(40));
+            if (GUILayout.Button("<", GUILayout.Width(24))) _warpLadderIndex = System.Math.Max(0, _warpLadderIndex - 1);
+            GUILayout.Label($"x{SelectedWarpRate:0}", GUILayout.Width(90));
+            if (GUILayout.Button(">", GUILayout.Width(24))) _warpLadderIndex = System.Math.Min(WarpLadder.Length - 1, _warpLadderIndex + 1);
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            // >4× is on-rails; the ladder starts at x5 so every entry is on-rails.
+            if (GUILayout.Button("Warp"))
+                Peer.RequestWarp(SelectedWarpRate, SelectedWarpRate <= WarpPolicy.PhysicsWarpMaxMultiplier ? WarpKind.Physics : WarpKind.OnRails);
+            if (GUILayout.Button("Approve")) Peer.ApproveWarp();
+            if (GUILayout.Button("Stop")) Peer.StopWarp();
+            GUILayout.EndHorizontal();
+            if (!warping)
+                GUILayout.Label("<i>Warp → (Approve) to engage. Refused if a vessel isn't warp-stable.</i>");
+        }
+
+        // game-seconds → "Dd HH:MM:SS" mission clock.
+        private static string FmtClock(double s)
+        {
+            if (double.IsNaN(s) || s < 0) s = 0;
+            long total = (long)s;
+            long days = total / 86400; total %= 86400;
+            long h = total / 3600; total %= 3600;
+            long m = total / 60; long sec = total % 60;
+            return $"{days}d {h:00}:{m:00}:{sec:00}";
         }
 
         private void AxisRow(string label, System.Action<double> nudge)
