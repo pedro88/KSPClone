@@ -212,6 +212,12 @@ Closing the first NAV gap the trip-planning reference flagged: reads over the co
 - [x] T56 (M6-T09) — Ascending/descending-node markers on the map + orbital-info panel (Ap/Pe/incl/ecc/period) for the vessel's live orbit (NAV-8) *(SimCore/Navigation unit-tested; map render in-editor validation pending)*
 - [x] T57 (M6-T10) — Proper ejection burn (Oberth vis-viva Δv + ejection angle + hyperbola eccentricity) replacing the heliocentric-Δv approximation in the transfer panel (NAV-9) *(Navigation unit-tested)*
 
+### Slice 6.6 — Node chaining (multiple maneuver nodes per vessel)
+Maneuver node → an ordered *plan* (ejection → correction → capture). Touches authoritative state, replication, POI, prediction, client.
+- [x] T58 (NC-1) — `Vessel.ManeuverNodes` ordered plan + `SubmitManeuverNodes`; chained `PlannedTrajectory`; every node a POI (NAV-1/3/5) *(unit-tested)*
+- [x] T59 (NC-2) — Replicate the full plan: `SnapshotBundle.Plans` + `SetManeuverNode` list message (NAV-4) *(codec-tested)*
+- [x] T60 (NC-3) — Client: map draws the chained trajectory + all node markers; add-node / clear-plan UI; cockpit shows the next node *(map render in-editor validation pending)*
+
 ---
 
 ## Warp-hold — warp while flying (TIME-8, ADR-0023)

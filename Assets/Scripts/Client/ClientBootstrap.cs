@@ -264,24 +264,25 @@ namespace KSPClone.Client
             if (_map == null) return;
             var focus = _starBody;
             Orbit? vesselOrbit = null;
-            ManeuverNode? node = null;
 
+            var nodes = new System.Collections.Generic.List<ManeuverNode>();
             if (Flight.ControlledVesselId is VesselId id &&
                 Peer.World.Vessels.TryGetValue(id, out var hv))
             {
                 focus = hv.Orbit.ParentBody;
                 vesselOrbit = LiveOrbit(id, hv.Orbit.ParentBody) ?? hv.Orbit;
 
-                // A local draft (being edited) previews over the replicated node
-                // until it is committed (Art. 7 / NAV-2).
-                if (_nav.HasDraft) node = _nav.Build(Flight.ServerGameTime);
-                else if (Peer.TryGetManeuverNode(id, out var n)) node = n;
+                // The committed plan (replicated) + the local draft being edited,
+                // previewed together until the draft is added (Art. 7 / NAV-2).
+                nodes.AddRange(Peer.ManeuverPlanOf(id));
+                if (_nav.HasDraft) nodes.Add(_nav.Build(Flight.ServerGameTime));
+                nodes.Sort((a, b) => a.GameTime.CompareTo(b.GameTime));
             }
 
             _map.SetScale(_mapMetersPerUnit); // world scale from the zoom wheel
             _map.SetFocus(focus);
             _map.SetVesselOrbit(vesselOrbit);
-            _map.SetManeuverNode(node);
+            _map.SetManeuverNodes(nodes);
             _map.SetTarget(_navTarget);
         }
 
@@ -356,13 +357,19 @@ namespace KSPClone.Client
             GUILayout.EndHorizontal();
 
             GUILayout.Space(6);
+            GUILayout.Label($"plan: {Peer.ManeuverPlanOf(id).Count} node(s)");
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("COMMIT") && _nav.HasDraft)
-                Peer.SetManeuverNode(id, _nav.Build(now));
-            if (GUILayout.Button("CLEAR"))
+            // Append the draft to the committed plan (node chaining, NAV-1).
+            if (GUILayout.Button("ADD NODE") && _nav.HasDraft)
+            {
+                var plan = new System.Collections.Generic.List<ManeuverNode>(Peer.ManeuverPlanOf(id)) { _nav.Build(now) };
+                Peer.SetManeuverNodes(id, plan);
+                _nav.Clear();
+            }
+            if (GUILayout.Button("CLEAR PLAN"))
             {
                 _nav.Clear();
-                Peer.SetManeuverNode(id, null); // clear the authoritative node too
+                Peer.SetManeuverNodes(id, System.Array.Empty<ManeuverNode>()); // clear the authoritative plan
             }
             GUILayout.EndHorizontal();
 

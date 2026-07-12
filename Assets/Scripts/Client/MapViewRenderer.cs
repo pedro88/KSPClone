@@ -40,7 +40,7 @@ namespace KSPClone.Client
         private BodyRegistry? _registry;
         private CelestialBodyId _focusBody = CelestialBodyId.Root;
         private Orbit? _vesselOrbit;
-        private ManeuverNode? _plannedNode;
+        private IReadOnlyList<ManeuverNode> _plannedNodes = System.Array.Empty<ManeuverNode>();
         private CelestialBodyId? _target;
         private System.Func<double>? _gameTimeNow;
 
@@ -54,7 +54,8 @@ namespace KSPClone.Client
 
         public void SetFocus(CelestialBodyId body) { _focusBody = body; Redraw(); }
         public void SetVesselOrbit(Orbit? orbit) { _vesselOrbit = orbit; Redraw(); }
-        public void SetManeuverNode(ManeuverNode? node) { _plannedNode = node; Redraw(); }
+        public void SetManeuverNodes(IReadOnlyList<ManeuverNode> nodes)
+        { _plannedNodes = nodes ?? System.Array.Empty<ManeuverNode>(); Redraw(); }
         /// <summary>Highlight a selected destination body (null clears it).</summary>
         public void SetTarget(CelestialBodyId? body) { _target = body; Redraw(); }
 
@@ -143,28 +144,26 @@ namespace KSPClone.Client
                 catch (System.NotSupportedException) { /* hyperbolic segment: no nodes drawn */ }
             }
 
-            if (_plannedNode is ManeuverNode node && _vesselOrbit is Orbit current)
+            // Maneuver-node chain (node chaining, NAV-4): apply each node in turn
+            // to the running orbit, marking each burn point and drawing each
+            // post-burn conic. A burn that turns the conic hyperbolic ends the
+            // chain preview (StateVectorToOrbit is elliptic-only).
+            if (_vesselOrbit is Orbit chainOrbit)
             {
-                // A large burn can push the post-burn conic hyperbolic;
-                // StateVectorToOrbit is elliptic-only and throws. Draw the node
-                // marker regardless, but skip the post-burn trajectory in that
-                // case rather than letting the whole map redraw abort.
-                try
+                var current = chainOrbit;
+                foreach (var node in _plannedNodes) // sorted by time upstream
                 {
-                    var post = node.Apply(current, _registry);
-                    DrawPrediction(post, node.GameTime, focusPos, "Node", dashed: true);
+                    try
+                    {
+                        var parentPos = _registry.WorldPositionOf(current.ParentBody, now);
+                        var (nodePos, _) = KeplerPropagator.StateAt(current, node.GameTime, _registry);
+                        AddMarker(nodePos + parentPos, focusPos, 0.08f, Color.cyan, "Map_ManeuverNode");
+                        var post = node.Apply(current, _registry);
+                        DrawPrediction(post, node.GameTime, focusPos, "Node", dashed: true);
+                        current = post;
+                    }
+                    catch (System.NotSupportedException) { break; } // hyperbolic: stop the chain preview
                 }
-                catch (System.NotSupportedException) { /* hyperbolic post-burn: no elliptic preview */ }
-
-                var (nodePos, _) = KeplerPropagator.StateAt(current, node.GameTime, _registry);
-                var parentPos = _registry.WorldPositionOf(current.ParentBody, now);
-                var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                marker.name = "Map_ManeuverNode";
-                marker.transform.SetParent(transform, false);
-                marker.transform.localPosition = ToMap(nodePos + parentPos, focusPos);
-                marker.transform.localScale = Vector3.one * 0.08f;
-                marker.GetComponent<Renderer>().material.color = Color.cyan;
-                _rig.Add(marker);
             }
 
             // Confine everything to the map layer so only the map camera sees it.

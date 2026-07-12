@@ -300,7 +300,7 @@ KSP's stock tools are minimal; the ecosystem fills the gap. What they display is
 | Hohmann transfer Δv + time + phase angle | `TransferPlanner.Plan` | ✅ (heliocentric) |
 | **Proper ejection burn** (Δv, angle, node) | `EjectionPlanner` (Oberth vis-viva Δv + ejection angle) | ⚠️ Δv+angle done (NAV-9); precise node *timing* (asymptote alignment) still approximate (§9c) |
 | **AN/DN + relative-inclination markers** | — | ❌ gap (§5/§10) |
-| **Node chaining** (multi-burn plans) | one node/vessel | ❌ gap (§2) |
+| **Node chaining** (multi-burn plans) | `Vessel.ManeuverNodes` ordered plan, replicated, chained trajectory | ✅ (NC-1..3); inter-node SOI transitions still unmodelled |
 | **Target mode + closest approach + rendezvous** | — | ❌ gap (§8) |
 | **Pork-chop / best-window planner** | next window only | ❌ gap (§9b) — ground-control candidate |
 | **Aerobrake / descent prediction** | — | ❌ later (§9d/§12) |
