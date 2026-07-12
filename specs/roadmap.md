@@ -210,6 +210,7 @@ The map plans the node; the cockpit must tell seated crew how to fly it. Present
 ### Slice 6.5 — Map orbital readouts + AN/DN (from ksp-trip-planning gaps)
 Closing the first NAV gap the trip-planning reference flagged: reads over the conics we already compute.
 - [x] T56 (M6-T09) — Ascending/descending-node markers on the map + orbital-info panel (Ap/Pe/incl/ecc/period) for the vessel's live orbit (NAV-8) *(SimCore/Navigation unit-tested; map render in-editor validation pending)*
+- [x] T57 (M6-T10) — Proper ejection burn (Oberth vis-viva Δv + ejection angle + hyperbola eccentricity) replacing the heliocentric-Δv approximation in the transfer panel (NAV-9) *(Navigation unit-tested)*
 
 ---
 

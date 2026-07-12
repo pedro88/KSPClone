@@ -178,5 +178,35 @@ namespace KSPClone.Navigation.Tests
             var o = new Orbit(2_000_000.0, 0.0, 0.0, 0, 0, 0, 0, CelestialBodyId.Verdane);
             Assert.IsFalse(OrbitNodes.HasDistinctNodes(o), "An equatorial orbit has no line of nodes.");
         }
+
+        // --- Ejection burn (NAV-9) ---
+
+        [Test]
+        public void EjectionBurn_AtZeroVInf_IsTheEscapeBurn()
+        {
+            double rp = 2_000_000.0;
+            var parking = new Orbit(rp, 0.0, 0, 0, 0, 0, 0, CelestialBodyId.Verdane); // circular
+            var b = EjectionPlanner.FromParkingOrbit(parking, 0.0, _reg);
+
+            double vCirc = Math.Sqrt(_muV / rp);
+            // v∞=0 ⇒ just reach escape speed: Δv = (√2 − 1)·v_circ, parabolic (e=1).
+            Assert.AreEqual((Math.Sqrt(2.0) - 1.0) * vCirc, b.DvMps, 1e-6);
+            Assert.AreEqual(1.0, b.HyperbolaEccentricity, 1e-9);
+        }
+
+        [Test]
+        public void EjectionBurn_HyperbolaGeometry_MatchesClosedForm()
+        {
+            double rp = 2_000_000.0, vInf = 1500.0;
+            var parking = new Orbit(rp, 0.0, 0, 0, 0, 0, 0, CelestialBodyId.Verdane);
+            var b = EjectionPlanner.FromParkingOrbit(parking, vInf, _reg);
+
+            Assert.AreEqual(1.0 + rp * vInf * vInf / _muV, b.HyperbolaEccentricity, 1e-9);
+            Assert.AreEqual(Math.Acos(-1.0 / b.HyperbolaEccentricity), b.EjectionAngleRad, 1e-9);
+            Assert.Greater(b.DvMps, 0.0);
+            // The proper ejection burn is smaller than naively applying v∞ on top
+            // of the full circular speed (it starts from orbital speed, not rest).
+            Assert.Less(b.DvMps, vInf + Math.Sqrt(_muV / rp));
+        }
     }
 }

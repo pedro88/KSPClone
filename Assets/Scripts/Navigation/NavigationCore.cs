@@ -324,4 +324,42 @@ namespace KSPClone.Navigation
             return t % period;
         }
     }
+
+    /// <summary>The burn to leave a parking orbit onto a departure hyperbola (NAV-9).</summary>
+    public readonly struct EjectionBurn
+    {
+        /// <summary>Δv applied prograde at the parking orbit's periapsis (m/s).</summary>
+        public readonly double DvMps;
+        /// <summary>Asymptote true anomaly ν∞ = acos(−1/e) — the ejection angle from periapsis (rad).</summary>
+        public readonly double EjectionAngleRad;
+        /// <summary>Eccentricity of the ejection hyperbola (≥ 1; = 1 at v∞ = 0).</summary>
+        public readonly double HyperbolaEccentricity;
+
+        public EjectionBurn(double dvMps, double ejectionAngleRad, double hyperbolaEccentricity)
+        {
+            DvMps = dvMps; EjectionAngleRad = ejectionAngleRad; HyperbolaEccentricity = hyperbolaEccentricity;
+        }
+    }
+
+    /// <summary>
+    /// Ejection-burn planner (NAV-9): the heliocentric departure Δv from a
+    /// <see cref="TransferPlan"/> is the hyperbolic excess speed v∞ the vessel
+    /// needs relative to its parking body — not the burn itself. From a parking
+    /// orbit you inject onto a departure hyperbola at periapsis (Oberth-optimal),
+    /// so the real burn is v_ej − v_peri with v_ej = √(v∞² + 2μ/r_p). Pure math;
+    /// the post-burn hyperbola isn't propagated (SimCore is elliptic-only).
+    /// </summary>
+    public static class EjectionPlanner
+    {
+        public static EjectionBurn FromParkingOrbit(Orbit parking, double vInfMps, BodyRegistry registry)
+        {
+            double mu = registry.Get(parking.ParentBody).GravParameterMu;
+            double rp = parking.SemiMajorAxis * (1.0 - parking.Eccentricity);   // periapsis radius
+            double vPeri = Math.Sqrt(mu * (2.0 / rp - 1.0 / parking.SemiMajorAxis));
+            double vEj = Math.Sqrt(vInfMps * vInfMps + 2.0 * mu / rp);           // vis-viva on the hyperbola
+            double e = 1.0 + rp * vInfMps * vInfMps / mu;
+            double nuInf = Math.Acos(-1.0 / e);
+            return new EjectionBurn(vEj - vPeri, nuInf, e);
+        }
+    }
 }

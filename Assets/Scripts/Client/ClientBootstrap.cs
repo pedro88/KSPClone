@@ -402,11 +402,15 @@ namespace KSPClone.Client
             }
 
             var plan = TransferPlanner.Plan(origin, dst, cp, _seedBodies, now);
-            GUILayout.Label($"Δv dep {plan.DepartureDvMps:F0}  arr {plan.ArrivalDvMps:F0} m/s");
-            GUILayout.Label($"transfer {plan.TransferTimeSeconds / 86400.0:F1} d");
-            GUILayout.Label($"window in {(plan.NextWindowGameTime - now) / 86400.0:F1} d");
+            // The heliocentric departure Δv is v∞; the real burn is the ejection
+            // burn from the vessel's parking orbit around `origin` (NAV-9).
+            var parking = LiveOrbit(id, origin) ?? hv.Orbit;
+            var ej = EjectionPlanner.FromParkingOrbit(parking, plan.DepartureDvMps, _seedBodies);
+            GUILayout.Label($"v∞ {plan.DepartureDvMps:F0}  eject Δv {ej.DvMps:F0} m/s");
+            GUILayout.Label($"eject angle {ej.EjectionAngleRad * Mathf.Rad2Deg:F0}°   arr {plan.ArrivalDvMps:F0} m/s");
+            GUILayout.Label($"transfer {plan.TransferTimeSeconds / 86400.0:F1} d   window in {(plan.NextWindowGameTime - now) / 86400.0:F1} d");
             if (GUILayout.Button("Plan ejection burn @ window"))
-                _nav.SetDraft(plan.NextWindowGameTime - now, plan.DepartureDvMps);
+                _nav.SetDraft(plan.NextWindowGameTime - now, ej.DvMps);
         }
 
         // Mission clock + warp state + rate ladder (WH-T01). The clock makes it

@@ -75,6 +75,7 @@ IDs are stable. Tasks cite them. Terms in *italics* are defined in [CONTEXT.md](
 - **NAV-6** While a vessel has an active *maneuver node*, the system shall present, in the cockpit, its *burn guidance*: the node's *burn direction* (the world-space orientation of its Δv at *node* time) as an attitude cue seated crew hand-align to (Art. 5), and the burn's *time-to-ignition* counting down to an ignition centred on the *node* time.
 - **NAV-7** While a vessel has an active *maneuver node*, the system shall present, in the cockpit, the burn's estimated *duration* and its *remaining Δv* — derived from the vessel's thrust, mass and *Isp* — decreasing the *remaining Δv* as the burn is flown.
 - **NAV-8** While the *map view* shows a vessel's *orbit*, the system shall present its orbital readouts (apoapsis, periapsis, period, inclination, eccentricity) and mark its *ascending* and *descending nodes* — where the orbit crosses its parent's reference plane — so the crew can plan plane changes; the node markers are omitted for a near-equatorial orbit, where the nodes are undefined.
+- **NAV-9** When planning an *interplanetary transfer* from a vessel's parking orbit, the system shall compute the *ejection burn* — the Δv to inject from the parking orbit onto the departure hyperbola whose excess speed equals the transfer's departure requirement (via *vis-viva* at periapsis, capturing the Oberth benefit) and the *ejection angle* — rather than approximating the burn by the heliocentric departure Δv.
 
 ## COMMS — signal & ground control
 

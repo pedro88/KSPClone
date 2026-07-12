@@ -298,7 +298,7 @@ KSP's stock tools are minimal; the ecosystem fills the gap. What they display is
 | Estimated burn time + centred start | rocket-equation `t_burn`, ignite at `−t_burn/2` | ✅ NAV-7 |
 | Δv-remaining indicator | `v_e·ln(m₀/m)` | ✅ NAV-7 |
 | Hohmann transfer Δv + time + phase angle | `TransferPlanner.Plan` | ✅ (heliocentric) |
-| **Proper ejection burn** (Δv, angle, node) | — | ❌ gap (§9c) — approximate only today |
+| **Proper ejection burn** (Δv, angle, node) | `EjectionPlanner` (Oberth vis-viva Δv + ejection angle) | ⚠️ Δv+angle done (NAV-9); precise node *timing* (asymptote alignment) still approximate (§9c) |
 | **AN/DN + relative-inclination markers** | — | ❌ gap (§5/§10) |
 | **Node chaining** (multi-burn plans) | one node/vessel | ❌ gap (§2) |
 | **Target mode + closest approach + rendezvous** | — | ❌ gap (§8) |
