@@ -22,6 +22,7 @@ IDs are stable. Tasks cite them. Terms in *italics* are defined in [CONTEXT.md](
 - **TIME-5** If a player disconnects while a *warp* is active, then the system shall continue the warp without that player's vote.
 - **TIME-6** If a player connects while a *warp* is active, then the system shall halt the warp to baseline rate.
 - **TIME-7** The system shall support two warp kinds: *physics warp* (physics still simulated) and *on-rails warp* (vessels follow analytic orbits), both gated by TIME-3.
+- **TIME-8** When an *on-rails warp* becomes active, the system shall place every *warp-stable* active-physics vessel *on-rails* (a *warp-hold*) for the warp's duration — even while occupied — and restore it to active-physics at the warp's end; a vessel that is not *warp-stable* shall block the *on-rails warp*, and the system shall report the blocking reason to the requester (ADR-0023).
 
 ## ORBIT — orbital model
 

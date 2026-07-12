@@ -209,6 +209,22 @@ The map plans the node; the cockpit must tell seated crew how to fly it. Present
 
 ---
 
+## Warp-hold — warp while flying (TIME-8, ADR-0023)
+
+**Why:** an on-rails warp was silently refused while any vessel was under active physics, so the clock stayed at 1× and week/month-period bodies looked frozen on the map ("planets don't move when I warp"). Let a crew warp by *warp-holding* every *warp-stable* vessel on-rails for the warp, restoring it at the end. Detailed tickets in [tasks/warp-hold.md](tasks/warp-hold.md). Prerequisite for testing any voyage planning (windows, nodes, transfers).
+
+### Slice W1 — Time & warp readout + refusal feedback + usable multipliers
+- [ ] WH-T01 — Map/cockpit mission clock + warp-rate/state readout, surfaced refusal reason, warp-rate ladder (reaches on-rails-useful rates) (TIME-8 feedback)
+
+### Slice W2 — Auto-rail a controlled orbiting warp-stable vessel
+- [ ] WH-T02 — `WarpStability` classifier (stable-orbit / landed / blocked + reason), SimCore, unit-tested (TIME-8)
+- [ ] WH-T03 — Warp-hold orbiting vessels on warp activate; restore to active-physics on warp end (TIME-8)
+
+### Slice W3 — Landed-hold (warp from the surface)
+- [ ] WH-T04 — Landed-hold on-rails state (fixed parent-relative offset, no sink) so a landed craft warps in place and restores to its ground pose (TIME-8, PHYS-7)
+
+---
+
 ## Cross-cutting open items (gate specific slices)
 
 | Item | Blocks | Owner decision |

@@ -84,6 +84,12 @@ The client's off-flight orbital display: bodies' orbits, the active vessel's cur
 **Warp-safe state**:
 A vessel state that can be propagated analytically: stable orbit or landed, no active thrust, not under atmospheric forces. Required for on-rails warp and for living-while-empty.
 
+**Warp-stable**:
+The test that decides whether an *active-physics* vessel can be *warp-held* (put on-rails for a warp) rather than blocking it: not thrusting, not in atmosphere, and either coasting in a stable orbit (elliptic, periapsis above the surface) or at rest on a *surface*. Unlike *warp-safe*, it applies **regardless of occupancy** — a crewed vessel that is warp-stable can still warp (ADR-0023). A non-warp-stable vessel (thrusting / in atmosphere / on an unstable trajectory) refuses the on-rails warp, with the reason reported.
+
+**Warp-hold**:
+Placing a *warp-stable* active-physics vessel on-rails for the duration of a warp and restoring it to active-physics at the warp's end (TIME-8). Two faithful forms: *orbital-rail* (fit the conic and propagate) for an orbiting vessel, and *landed-hold* (keep the parent-relative position fixed) for a surface-resting one — the latter avoids the sub-surface Kepler orbit a near-zero velocity would otherwise produce. Distinct from *suspension*, which freezes a vessel at a snapshot; a warp-held vessel keeps advancing along its closed-form path.
+
 **Active-physics vessel**:
 A vessel currently simulated step-by-step (in atmosphere, under thrust, docking, or near a player). Cannot be on-rails.
 _Avoid_: loaded vessel
