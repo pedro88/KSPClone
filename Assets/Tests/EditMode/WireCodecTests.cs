@@ -174,7 +174,7 @@ namespace KSPClone.SimCore.Tests
             var id = VesselId.New();
             var plans = new System.Collections.Generic.Dictionary<VesselId, System.Collections.Generic.IReadOnlyList<ManeuverNode>>
             {
-                { id, new[] { new ManeuverNode(100.0, progradeMps: 5.0), new ManeuverNode(900.0, radialOutMps: 2.0) } },
+                { id, new[] { new ManeuverNode(100.0, progradeMps: 5.0), new ManeuverNode(900.0, progradeMps: 0.0, radialOutMps: 2.0) } },
             };
             var bundle = new SnapshotBundle(1.0, 3L,
                 new List<VesselSnapshot> { new(id, 1.0, 3L, Vector3d.Zero, Vector3d.Zero) },
