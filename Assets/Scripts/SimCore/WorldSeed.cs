@@ -15,6 +15,7 @@ namespace KSPClone.SimCore
         public const double EarthMu         = 3.986004418e14;
         public const double MoonMu          = 4.9048695e12;
         public const double EarthRadius     = 6_371_000.0;
+        public const double MoonRadius      = 1_737_000.0;
         public const double EarthSoiRadius  = 924_000_000.0;
         public const double MoonOrbitRadius = 384_400_000.0;
         public const double MoonSoiRadius   = 66_100_000.0;
@@ -28,11 +29,12 @@ namespace KSPClone.SimCore
             // Sun anchors the system at the Root sentinel; it never acts as a
             // SOI target for vessels, so its SOI is effectively unbounded
             // (no vessel will ever reach it on rails). +∞ is the sentinel.
-            new CelestialBody(CelestialBodyId.Sun, "Sun", SunMu, double.PositiveInfinity, CelestialBodyId.Root),
+            new CelestialBody(CelestialBodyId.Sun, "Sun", SunMu, double.PositiveInfinity, CelestialBodyId.Root,
+                radius: SunRadius),
             new CelestialBody(CelestialBodyId.Planet, "Earth", EarthMu, EarthSoiRadius, CelestialBodyId.Sun,
-                new Orbit(EarthOrbitRadius, 0.0, 0, 0, 0, 0, 0, CelestialBodyId.Sun)),
+                new Orbit(EarthOrbitRadius, 0.0, 0, 0, 0, 0, 0, CelestialBodyId.Sun), radius: EarthRadius),
             new CelestialBody(CelestialBodyId.Moon, "Moon", MoonMu, MoonSoiRadius, CelestialBodyId.Planet,
-                new Orbit(MoonOrbitRadius, 0.0, 0, 0, 0, 0, 0, CelestialBodyId.Planet)),
+                new Orbit(MoonOrbitRadius, 0.0, 0, 0, 0, 0, 0, CelestialBodyId.Planet), radius: MoonRadius),
         });
 
         public static Vessel CreateVessel()
@@ -70,15 +72,30 @@ namespace KSPClone.SimCore
         /// pre-promotion placeholder that fixes the spawn point.
         /// </summary>
         public static Vessel CreateSurfaceVessel() =>
+            CreateSurfaceVessel(CelestialBodyId.Planet, EarthRadius, 0.0);
+
+        /// <summary>
+        /// Surface-resting seed elements for an arbitrary body (used when the
+        /// world boots on the real star system's home planet rather than the
+        /// Earth demo). Circular, equatorial (i=0, Ω=0) so the orbit plane is
+        /// world-XY; argp=π/2 with M0=0 rotates the epoch point to body-frame
+        /// (0, r, 0) — a point on the body's equator, radial-up = world +Y.
+        /// <paramref name="surfaceRadius"/> is the body's physical radius; the
+        /// craft rests one <see cref="PadHalfHeight"/> above it. Velocity is
+        /// zeroed on promotion (ServerBootstrap), so this "orbit" is only the
+        /// pre-promotion placeholder that fixes the spawn point.
+        /// </summary>
+        public static Vessel CreateSurfaceVessel(
+            CelestialBodyId body, double surfaceRadius, double epochGameTime) =>
             new(SeedVesselId, new Orbit(
-                semiMajorAxis: SurfaceSpawnRadius,
+                semiMajorAxis: surfaceRadius + PadHalfHeight,
                 eccentricity: 0.0,
                 inclination: 0.0,
                 longitudeOfAscendingNode: 0.0,
                 argumentOfPeriapsis: Math.PI / 2.0,
                 meanAnomalyAtEpoch: 0.0,
-                epochGameTime: 0.0,
-                parentBody: CelestialBodyId.Planet));
+                epochGameTime: epochGameTime,
+                parentBody: body));
 
         // --- Demo-craft propulsion + mass (M1 Slice 1.6, ADR-0016) ---
         // Flat spec until the M3 build system emits part trees. A single

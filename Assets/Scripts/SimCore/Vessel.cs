@@ -87,6 +87,30 @@ namespace KSPClone.SimCore
         public Vector3d AttitudeCommand { get; set; }
 
         /// <summary>
+        /// The vessel's active *maneuver node* (NAV-1/2), or null if none.
+        /// Authoritative state owned by the Navigator station (CREW-1); written
+        /// only by <see cref="ServerSimulation.SubmitManeuverNode"/>, never by a
+        /// client. Its time is registered as a POI (NAV-5) and it drives the
+        /// replicated *planned trajectory* the map view renders (NAV-3/4).
+        /// </summary>
+        public ManeuverNode? ManeuverNode { get; set; }
+
+        /// <summary>
+        /// Replicated propulsion telemetry (fuel/mass/Isp) for the cockpit HUD,
+        /// stamped each tick from the engine/mass registries. Null while the
+        /// vessel has no engines. Presentation telemetry, not authority.
+        /// </summary>
+        public VesselPropulsion? Propulsion { get; set; }
+
+        /// <summary>
+        /// Authoritative CommNet link status (COMMS-1), written by the server's
+        /// <see cref="Comms.LinkStatusService"/> each evaluation tick and
+        /// replicated. Gates networked capabilities in blackout (COMMS-2).
+        /// Defaults to blackout until first evaluated.
+        /// </summary>
+        public Comms.LinkState Link { get; set; } = new(Comms.LinkStatus.Blackout, 0.0);
+
+        /// <summary>
         /// Number of stages already fired on this vessel (PHYS-8). Indexes into
         /// the vessel's <see cref="StagingPlan"/>; the next staging command fires
         /// <c>Steps[StageIndex]</c> and advances this. 0 at launch.

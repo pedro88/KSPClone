@@ -19,6 +19,14 @@ namespace KSPClone.SimCore
     /// </summary>
     public static class StarSystemLoader
     {
+        /// <summary>Content file name, resolved against the Unity host's
+        /// StreamingAssets folder by Server/Client bootstrap.</summary>
+        public const string ContentFileName = "star_system_v1.1.json";
+
+        /// <summary>Load and parse the star system from a file on disk.</summary>
+        public static Result LoadFromFile(string path) =>
+            LoadFromJson(System.IO.File.ReadAllText(path));
+
         public sealed class Result
         {
             public BodyRegistry Registry { get; }
@@ -47,7 +55,8 @@ namespace KSPClone.SimCore
                 CelestialBodyId.Root,
                 star.GetProperty("name").GetString() ?? "Root",
                 starSim.GetProperty("gravParameterMu").GetDouble(),
-                starSim.GetProperty("soiRadius").GetDouble()));
+                starSim.GetProperty("soiRadius").GetDouble(),
+                radius: RadiusOf(star)));
 
             // --- Bodies ---
             foreach (var b in root.GetProperty("bodies").EnumerateArray())
@@ -76,7 +85,8 @@ namespace KSPClone.SimCore
                     sim.GetProperty("gravParameterMu").GetDouble(),
                     sim.GetProperty("soiRadius").GetDouble(),
                     parentId,
-                    orbit));
+                    orbit,
+                    radius: RadiusOf(b)));
                 loadedIds.Add(id);
 
                 if (b.TryGetProperty("home", out var homeFlag) && homeFlag.GetBoolean())
@@ -99,6 +109,13 @@ namespace KSPClone.SimCore
 
             return new Result(new BodyRegistry(bodies), home.Value, loadedIds);
         }
+
+        // Physical body radius (metres). Lives at the top level as `radius_m`
+        // (not in the `sim` block) — it drives surface contact and presentation
+        // sizing, never on-rails propagation. Absent → 0 (unknown).
+        private static double RadiusOf(JsonElement body) =>
+            body.TryGetProperty("radius_m", out var r) && r.ValueKind == JsonValueKind.Number
+                ? r.GetDouble() : 0.0;
 
         private static CelestialBodyId ParseBodyId(string id)
         {

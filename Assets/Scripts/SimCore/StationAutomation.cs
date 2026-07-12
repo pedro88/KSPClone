@@ -65,11 +65,16 @@ namespace KSPClone.SimCore
             };
         }
 
-        public void Tick(IEnumerable<Vessel> vessels, ControlRegistry controls, double dtSeconds)
+        /// <param name="isCommandable">Optional gate (COMMS-4): a vessel that is
+        /// not commandable (no onboard crew AND no link) is dead-stick — its
+        /// unoccupied stations get no automation. Null = every vessel commandable.</param>
+        public void Tick(IEnumerable<Vessel> vessels, ControlRegistry controls, double dtSeconds,
+            System.Func<VesselId, bool>? isCommandable = null)
         {
             foreach (var vessel in vessels)
             {
                 if (vessel.State != VesselState.ActivePhysics) continue;
+                if (isCommandable != null && !isCommandable(vessel.Id)) continue; // dead-stick
                 foreach (var kv in _automation)
                 {
                     // Drive only unoccupied stations — an occupied station is

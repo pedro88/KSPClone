@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using KSPClone.SimCore;
+using KSPClone.SimCore.Comms;
 
 namespace KSPClone.Net
 {
@@ -74,6 +75,10 @@ namespace KSPClone.Net
                 WriteVector(w, s.AngularVelocity);
                 WriteQuaternion(w, s.Orientation);
                 w.Write(s.LastProcessedClientTick);
+                WriteManeuverNode(w, s.ManeuverNode);
+                WritePropulsion(w, s.Propulsion);
+                w.Write((byte)s.Link.Status);
+                w.Write(s.Link.SinceGameTime);
             }
             return ms.ToArray();
         }
@@ -97,7 +102,10 @@ namespace KSPClone.Net
                 var angVel = ReadVector(r);
                 var orient = ReadQuaternion(r);
                 var lastTick = r.ReadInt64();
-                vessels.Add(new VesselSnapshot(id, t, s, pos, vel, angVel, orient, lastTick));
+                var node = ReadManeuverNode(r);
+                var prop = ReadPropulsion(r);
+                var link = new LinkState((LinkStatus)r.ReadByte(), r.ReadDouble());
+                vessels.Add(new VesselSnapshot(id, t, s, pos, vel, angVel, orient, lastTick, node, prop, link));
             }
             return new SnapshotBundle(gameTime, seq, vessels);
         }
@@ -160,7 +168,99 @@ namespace KSPClone.Net
             return new PilotInputMessage(id, tick, throttle, pitch, yaw, roll);
         }
 
+        // ---- client → server: set/clear maneuver node (M6-T04, NAV-4) ----
+
+        public static byte[] EncodeSetManeuverNode(SetManeuverNodeMessage msg)
+        {
+            using var ms = new MemoryStream();
+            using var w = new BinaryWriter(ms);
+            w.Write((byte)MessageType.SetManeuverNode);
+            WriteVesselId(w, msg.VesselId);
+            WriteManeuverNode(w, msg.Node);
+            return ms.ToArray();
+        }
+
+        public static SetManeuverNodeMessage DecodeSetManeuverNode(byte[] payload)
+        {
+            using var ms = new MemoryStream(payload);
+            using var r = new BinaryReader(ms);
+            r.ReadByte(); // type tag
+            var id = ReadVesselId(r);
+            var node = ReadManeuverNode(r);
+            return new SetManeuverNodeMessage(id, node);
+        }
+
+        // ---- in-game voice (M4-T08, COMMS-2) ----
+
+        public static byte[] EncodeVoice(VoiceMessage msg)
+        {
+            using var ms = new MemoryStream();
+            using var w = new BinaryWriter(ms);
+            w.Write((byte)MessageType.Voice);
+            WriteVesselId(w, msg.SenderVesselId);
+            w.Write(msg.Seq);
+            w.Write(msg.Payload.Length);
+            w.Write(msg.Payload);
+            return ms.ToArray();
+        }
+
+        public static VoiceMessage DecodeVoice(byte[] payload)
+        {
+            using var ms = new MemoryStream(payload);
+            using var r = new BinaryReader(ms);
+            r.ReadByte(); // type tag
+            var id = ReadVesselId(r);
+            var seq = r.ReadInt64();
+            var len = r.ReadInt32();
+            var bytes = r.ReadBytes(len);
+            return new VoiceMessage(id, seq, bytes);
+        }
+
         // ---- primitives ----
+
+        private static void WriteManeuverNode(BinaryWriter w, ManeuverNode? node)
+        {
+            w.Write(node.HasValue);
+            if (node is ManeuverNode n)
+            {
+                w.Write(n.GameTime);
+                w.Write(n.ProgradeMps);
+                w.Write(n.NormalMps);
+                w.Write(n.RadialOutMps);
+            }
+        }
+
+        private static ManeuverNode? ReadManeuverNode(BinaryReader r)
+        {
+            if (!r.ReadBoolean()) return null;
+            var t = r.ReadDouble();
+            var pro = r.ReadDouble();
+            var nor = r.ReadDouble();
+            var rad = r.ReadDouble();
+            return new ManeuverNode(t, pro, nor, rad);
+        }
+
+        private static void WritePropulsion(BinaryWriter w, VesselPropulsion? p)
+        {
+            w.Write(p.HasValue);
+            if (p is VesselPropulsion v)
+            {
+                w.Write(v.PropellantKg);
+                w.Write(v.MassKg);
+                w.Write(v.IspSeconds);
+                w.Write(v.CapacityKg);
+            }
+        }
+
+        private static VesselPropulsion? ReadPropulsion(BinaryReader r)
+        {
+            if (!r.ReadBoolean()) return null;
+            var prop = r.ReadDouble();
+            var mass = r.ReadDouble();
+            var isp = r.ReadDouble();
+            var cap = r.ReadDouble();
+            return new VesselPropulsion(prop, mass, isp, cap);
+        }
 
         private static void WriteVesselId(BinaryWriter w, VesselId id) => w.Write(id.Value.ToByteArray());
         private static VesselId ReadVesselId(BinaryReader r) => new(new Guid(r.ReadBytes(16)));
@@ -226,5 +326,9 @@ namespace KSPClone.Net
         LockBroadcast = 13,
         LaunchDesign = 14,
         DesignLaunched = 15,
+        // Navigation channel (M6-T04): Navigator sets/clears the maneuver node.
+        SetManeuverNode = 16,
+        // In-game voice (M4-T08), routed over the CommNet, cut in blackout.
+        Voice = 17,
     }
 }

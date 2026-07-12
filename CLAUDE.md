@@ -90,11 +90,10 @@ See the table at the bottom of [specs/roadmap.md](specs/roadmap.md). **P-1** (wi
 
 ## Build order right now
 
-M0–M3 are **code-complete** (M0 spine, M1 physics bubble + prediction, M2 multi-crew, M2.5 presentation + surface launch, M3 collaborative VAB). See the live status list in [specs/roadmap.md](specs/roadmap.md) and the ADRs (through ADR-0020).
+M0–M3 are **code-complete** (M0 spine, M1 physics bubble + prediction, M2 multi-crew, M2.5 presentation + surface launch, M3 collaborative VAB incl. transport wiring). **M6 — Navigation & maneuver planning** is code-complete on `feat/m6-navigation` (authoritative Navigator maneuver node + closed-form planned trajectory + client map view; NAV-1..5). The world now **boots on the real Hélia star system** (server + client load `Assets/StreamingAssets/star_system_v1.1.json`; the seed craft rests on Verdane's equator) instead of the old Sun/Earth/Moon `WorldSeed` demo. Presentation added post-M6: a **cockpit (nose) camera** (toggle **V**) and a **cockpit instrument HUD** (throttle, fuel gauge + Δv, live orbital elements, artificial horizon, next-node marker with range + T-). See the live status list in [specs/roadmap.md](specs/roadmap.md) and the ADRs (through ADR-0020).
 
 Next work, in order:
-1. **Wire M3's transport** — ServerNetHost/ClientNetPeer dispatch of the Design channel (message tags 5–10): join → coordinator → broadcast; client → `DesignReplica`; plus DB write-through for `DesignStore`. The engine-agnostic mechanism is built + unit-tested; this is the runtime hookup + in-editor validation (same staging M1 used).
-2. **Runtime-validate the carried-forward code** — M1/M2/M3 have EditMode/PlayMode logic tested but several Unity-host paths (`BubbleIntegrator` in a live editor, PhysX ground contact from M2.5, the Design channel) were authored, not yet run this cycle. Confirm in-editor.
-3. **M4 — Comms & ground control** (resolve in-game comms modality + COMMS-6 first) or **M5 — Progression** (interleavable).
+1. **In-editor runtime validation** — the M6 client map + node editor (`MapViewRenderer`, `ClientNavModel`) and the cockpit camera/HUD (`CockpitHud`) are compile-validated (EditMode 391/391) but their MonoBehaviour/OnGUI/camera paths were not run in a live editor this cycle. Confirm the map (zoom, planned trajectory, commit as Navigator), the cockpit view, and the instruments in-editor — plus older carried-forward Unity-host paths (`BubbleIntegrator`, PhysX ground contact).
+2. **M4 — Comms & ground control** (resolve in-game comms modality + COMMS-6 first) or **M5 — Progression** (interleavable). M4-T40 will blackout-gate the M6 node/map (NodeCompute capability).
 
 Still start any new behaviour spec-first, one thin slice, one commit per ticket.

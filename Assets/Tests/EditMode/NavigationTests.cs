@@ -92,6 +92,42 @@ namespace KSPClone.Navigation.Tests
         }
 
         [Test]
+        public void PlannedTrajectory_NodeRaisesApoapsisPastSoi_EscapesToHelia()
+        {
+            // A prograde burn from LVO that pushes apoapsis past Verdane's SOI
+            // while staying elliptic (bound): the planned trajectory (driven
+            // through Vessel.ManeuverNode) must leave Verdane and continue around
+            // the star (M6-T02, NAV-3). Δv from vis-viva to hit ra = 1.2·SOI.
+            double soi = _reg.Get(CelestialBodyId.Verdane).SoiRadius;
+            double rp = 7e5, ra = soi * 1.2, a = (rp + ra) / 2;
+            double dv = Math.Sqrt(_muV * (2.0 / rp - 1.0 / a)) - Math.Sqrt(_muV / rp);
+            var vessel = new Vessel(new VesselId(Guid.NewGuid()), Circular700)
+            {
+                ManeuverNode = new ManeuverNode(0.0, progradeMps: dv),
+            };
+
+            var segs = NavigationService.PlannedTrajectory(vessel, _reg, 0.0, 40 * 86400.0);
+
+            Assert.GreaterOrEqual(segs.Count, 2);
+            Assert.AreEqual(SegmentEnd.SoiExit, segs[0].End);
+            Assert.AreEqual(CelestialBodyId.Root, segs[1].Orbit.ParentBody);
+        }
+
+        [Test]
+        public void PlannedTrajectory_NoNode_PredictsCurrentOrbit()
+        {
+            double soi = _reg.Get(CelestialBodyId.Verdane).SoiRadius;
+            double rp = 7e5, ra = soi * 1.5, a = (rp + ra) / 2, e = (ra - rp) / (ra + rp);
+            var vessel = new Vessel(new VesselId(Guid.NewGuid()),
+                new Orbit(a, e, 0.0, 0, 0, 0, 0, CelestialBodyId.Verdane));
+
+            var withNode = NavigationService.PlannedTrajectory(vessel, _reg, 0.0, 40 * 86400.0);
+            var direct = TrajectoryPredictor.Predict(vessel.Orbit, _reg, 0.0, 40 * 86400.0);
+            Assert.AreEqual(direct.Count, withNode.Count);
+            Assert.AreEqual(direct[0].End, withNode[0].End);
+        }
+
+        [Test]
         public void Predictor_PhasedHohmannTransfer_EncountersMeline()
         {
             var oM = _reg.Get(CelestialBodyId.Meline).OrbitAroundParent!;

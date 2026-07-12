@@ -43,6 +43,14 @@ namespace KSPClone.Client
         private const float OrbitSpeed = 6f;
         private const float ZoomSpeed = 4f;
 
+        // Camera mode: exterior mouse-orbit (default) or a cockpit/nose first-
+        // person view rigidly locked to the vessel's authoritative attitude
+        // (ADR-0019) — the nose is the vessel's local +Y (thrust axis), so the
+        // view pitches/rolls exactly with the craft. Toggled by the client (V).
+        public enum CamMode { Orbit, Cockpit }
+        public CamMode Mode { get; private set; } = CamMode.Orbit;
+        public void ToggleMode() => Mode = Mode == CamMode.Orbit ? CamMode.Cockpit : CamMode.Orbit;
+
         // Attitude (RCS) jets: small blue cones that fire along the commanded
         // pitch/yaw/roll axis while the pilot steers. Distinct from the orange
         // main plume. Axis mapping follows the same untumbled render convention
@@ -113,7 +121,7 @@ namespace KSPClone.Client
             // resolve it here so the orbit rig comes alive once it does.
             _camera ??= Camera.main != null ? Camera.main.transform : null;
             if (_camera != null && _objects.TryGetValue(controlled, out var ctrlGo))
-                UpdateCamera(ctrlGo.transform.position);
+                UpdateCamera(ctrlGo.transform);
         }
 
         private void RenderRcs(ClientFlightModel flight, Vector3 attitude)
@@ -164,13 +172,27 @@ namespace KSPClone.Client
         // Mouse-orbit rig: right-drag rotates, wheel zooms, camera always
         // frames the controlled vessel. Gives the missing sense of 3D motion
         // even though the vessel itself can't yet show its attitude.
-        private void UpdateCamera(Vector3 target)
+        private void UpdateCamera(Transform controlled)
         {
+            var target = controlled.position;
+
             // Push the far clip out so the large receding ground grid stays
             // visible for tens of km of ascent — long enough to hand off to the
             // skybox Earth globe with no gap of empty space below.
             var cam = _camera!.GetComponent<Camera>();
             if (cam != null && cam.farClipPlane < GroundFarClip) cam.farClipPlane = GroundFarClip;
+
+            // Cockpit: sit just ahead of the nose, look down the vessel's +Y
+            // (nose/thrust axis), rolling with its true attitude. Euler(-90,0,0)
+            // maps the camera's forward (+Z) onto the body +Y.
+            if (Mode == CamMode.Cockpit)
+            {
+                var bodyRot = controlled.rotation;             // = authoritative attitude
+                var nose = bodyRot * Vector3.up;                // vessel local +Y
+                _camera!.position = target + nose * 1.5f;
+                _camera.rotation = bodyRot * Quaternion.Euler(-90f, 0f, 0f);
+                return;
+            }
 
             if (Input.GetMouseButton(1))
             {

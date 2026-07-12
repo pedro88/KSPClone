@@ -22,21 +22,47 @@ namespace KSPClone.SimCore
         public Quaterniond Orientation { get; }
         /// <summary>The reconciliation ack: highest applied pilot-input tick (ADR-0013 §7). 0 for vessels with no pilot input.</summary>
         public long LastProcessedClientTick { get; }
+        /// <summary>The vessel's replicated *maneuver node* (NAV-4), or null if none.</summary>
+        public ManeuverNode? ManeuverNode { get; }
+        /// <summary>Replicated propulsion telemetry (fuel/mass/Isp) for the cockpit HUD; null if no engines.</summary>
+        public VesselPropulsion? Propulsion { get; }
+        /// <summary>Replicated authoritative CommNet link status (COMMS-1).</summary>
+        public Comms.LinkState Link { get; }
 
         public VesselSnapshot(VesselId vesselId, double gameTime, long seq, Vector3d position, Vector3d velocity)
-            : this(vesselId, gameTime, seq, position, velocity, Vector3d.Zero, Quaterniond.Identity, 0L)
+            : this(vesselId, gameTime, seq, position, velocity, Vector3d.Zero, Quaterniond.Identity, 0L, null, null, default)
         {
         }
 
         /// <summary>Convenience overload without orientation (defaults to identity).</summary>
         public VesselSnapshot(VesselId vesselId, double gameTime, long seq, Vector3d position, Vector3d velocity,
             Vector3d angularVelocity, long lastProcessedClientTick)
-            : this(vesselId, gameTime, seq, position, velocity, angularVelocity, Quaterniond.Identity, lastProcessedClientTick)
+            : this(vesselId, gameTime, seq, position, velocity, angularVelocity, Quaterniond.Identity, lastProcessedClientTick, null, null, default)
         {
         }
 
         public VesselSnapshot(VesselId vesselId, double gameTime, long seq, Vector3d position, Vector3d velocity,
             Vector3d angularVelocity, Quaterniond orientation, long lastProcessedClientTick)
+            : this(vesselId, gameTime, seq, position, velocity, angularVelocity, orientation, lastProcessedClientTick, null, null, default)
+        {
+        }
+
+        public VesselSnapshot(VesselId vesselId, double gameTime, long seq, Vector3d position, Vector3d velocity,
+            Vector3d angularVelocity, Quaterniond orientation, long lastProcessedClientTick, ManeuverNode? maneuverNode)
+            : this(vesselId, gameTime, seq, position, velocity, angularVelocity, orientation, lastProcessedClientTick, maneuverNode, null, default)
+        {
+        }
+
+        public VesselSnapshot(VesselId vesselId, double gameTime, long seq, Vector3d position, Vector3d velocity,
+            Vector3d angularVelocity, Quaterniond orientation, long lastProcessedClientTick,
+            ManeuverNode? maneuverNode, VesselPropulsion? propulsion)
+            : this(vesselId, gameTime, seq, position, velocity, angularVelocity, orientation, lastProcessedClientTick, maneuverNode, propulsion, default)
+        {
+        }
+
+        public VesselSnapshot(VesselId vesselId, double gameTime, long seq, Vector3d position, Vector3d velocity,
+            Vector3d angularVelocity, Quaterniond orientation, long lastProcessedClientTick,
+            ManeuverNode? maneuverNode, VesselPropulsion? propulsion, Comms.LinkState link)
         {
             VesselId = vesselId;
             GameTime = gameTime;
@@ -46,6 +72,9 @@ namespace KSPClone.SimCore
             AngularVelocity = angularVelocity;
             Orientation = orientation;
             LastProcessedClientTick = lastProcessedClientTick;
+            ManeuverNode = maneuverNode;
+            Propulsion = propulsion;
+            Link = link;
         }
     }
 
@@ -161,7 +190,8 @@ namespace KSPClone.SimCore
                 snapshots.Add(new VesselSnapshot(v.Id, t, EmittedSeq,
                     v.CachedWorldPosition.Value, v.CachedWorldVelocity.Value,
                     v.CachedAngularVelocity ?? Vector3d.Zero,
-                    v.CachedOrientation ?? Quaterniond.Identity, v.LastProcessedClientTick));
+                    v.CachedOrientation ?? Quaterniond.Identity, v.LastProcessedClientTick,
+                    v.ManeuverNode, v.Propulsion, v.Link));
             }
             var bundle = new SnapshotBundle(t, EmittedSeq, snapshots);
             _onBundle?.Invoke(bundle);

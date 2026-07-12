@@ -1,5 +1,6 @@
 using UnityEngine;
 using KSPClone.SimCore;
+using KSPClone.SimCore.Comms;
 using KSPClone.Net;
 using KSPClone.Persistence;
 
@@ -38,6 +39,12 @@ namespace KSPClone.Server
 
         public ServerSimulation Sim { get; private set; }
 
+        // Home planet the world boots on (from the star-system content's
+        // "home": true flag — Verdane in v1.1). The seed craft spawns on its
+        // equator; surface-contact checks use its physical radius.
+        private CelestialBodyId _homeBody;
+        private double _homeRadius;
+
         private WorldRepository _repo;
         private DesignStore _designStore; // VAB Design durability (M3-T05); null when DB unreachable
         private PersistenceEventSink _persistence;
@@ -62,13 +69,31 @@ namespace KSPClone.Server
                 Debug.Log("[server] batchmode: headless dedicated server (no renderer)");
             }
 
-            var bodies = WorldSeed.CreateBodies();
-            var world = RestoreOrSeed(bodies);
+            var system = LoadStarSystem();
+            _homeBody = system.HomeBody;
+            _homeRadius = system.Registry.Get(_homeBody).Radius;
+            var world = RestoreOrSeed(system.Registry);
+
+            // Pin the seed craft's spawn orbit to a body in the CURRENT registry
+            // BEFORE constructing ServerSimulation — its ctor scans SOI, and a
+            // world restored from a prior body set can carry a stale parent
+            // (e.g. the Earth-demo 'Planet', absent from Hélia) that would crash
+            // the scan. The velocity-zero + ground-pad promotion hook is wired
+            // after Sim exists (below), since it needs Sim.Promotion.
+            if (_demoStartOnSurface) PinSeedOrbit(world, surface: true);
+            else if (_demoStartAtRest) PinSeedOrbit(world, surface: false);
+
             Sim = new ServerSimulation(world);
+            // Seed a CommNet ground station at the launch site (home planet +Y
+            // pole, where the seed craft spawns) so a craft on/near the pad is
+            // linked, and goes to blackout behind the planet (COMMS-1).
+            Sim.CommNet.Add("home", _homeBody, new Vector3d(0.0, _homeRadius, 0.0),
+                new AntennaSpec(1e9, 1.0, relayCapable: true));
             WireActivePhysics();
             WirePersistence();
-            if (_demoStartOnSurface) ApplyDemoStartOnSurface(world);
-            else if (_demoStartAtRest) ApplyDemoStartAtRest(world);
+
+            if (_demoStartOnSurface) { _surfaceMode = true; Sim.Promotion.VesselPromoted += OnDemoPromoted; }
+            else if (_demoStartAtRest) Sim.Promotion.VesselPromoted += OnDemoPromoted;
 
             _transport = new LiteNetLibServerTransport();
             _transport.Start(_port);
@@ -94,43 +119,25 @@ namespace KSPClone.Server
             _transport?.Dispose();
         }
 
-        // Park the demo craft on a circular element ~50 Earth radii out and
-        // zero its orbital velocity the instant it promotes. Gravity there is
-        // ~0.004 m/s² (negligible), so it floats at rest and the throttle is the
-        // only force you feel. A sandbox initial condition, not an orbit; flip
-        // _demoStartAtRest off for the real seed.
-        private void ApplyDemoStartAtRest(SimWorld world)
+        // Pin the seed craft's spawn orbit onto the home planet, re-parenting it
+        // there (a restored world may carry a stale parent from an older body
+        // set). Two demo modes:
+        //   surface=true  — resting on the home planet's equator (ADR-0018),
+        //     surface radius, real gravity (~9.81 m/s² on Verdane); a static
+        //     ground pad spawned on promotion holds its weight.
+        //   surface=false — a circular element ~50 home radii out, where gravity
+        //     is negligible (floats at rest, throttle is the only force). Still
+        //     inside the home SOI so it stays on-rails.
+        // Velocity is zeroed on promotion (OnDemoPromoted); the orbit is only
+        // the pre-promotion placeholder that fixes the spawn point. Epoch is the
+        // current game time so a world restored at a later clock stays put.
+        private void PinSeedOrbit(SimWorld world, bool surface)
         {
-            if (world.Vessels.TryGetValue(WorldSeed.SeedVesselId, out var v))
-            {
-                var r = WorldSeed.EarthRadius * 50.0;
-                v.Orbit = new Orbit(
-                    r, 0.0, 0.0, 0.0, 0.0, 0.0,
-                    world.Clock.GameTimeSeconds, v.Orbit.ParentBody);
-            }
-            // Runs after ServerVesselBodies' own promotion handler (subscribed in
-            // WireActivePhysics), so the rigid body already exists here.
-            Sim.Promotion.VesselPromoted += OnDemoPromoted;
-        }
-
-        // Seed the demo craft resting on Earth's surface at the +Y pole
-        // (ADR-0018). Same as the at-rest sandbox but at surface radius, where
-        // gravity is real (~9.82 m/s²) and a static ground pad (spawned on
-        // promotion) holds its weight. Velocity is zeroed on promotion so it
-        // starts genuinely at rest in contact, not on the placeholder circular
-        // element used only to fix the spawn point.
-        private void ApplyDemoStartOnSurface(SimWorld world)
-        {
-            _surfaceMode = true;
-            if (world.Vessels.TryGetValue(WorldSeed.SeedVesselId, out var v))
-            {
-                var seed = WorldSeed.CreateSurfaceVessel();
-                v.Orbit = new Orbit(
-                    seed.Orbit.SemiMajorAxis, seed.Orbit.Eccentricity, seed.Orbit.Inclination,
-                    seed.Orbit.LongitudeOfAscendingNode, seed.Orbit.ArgumentOfPeriapsis,
-                    seed.Orbit.MeanAnomalyAtEpoch, world.Clock.GameTimeSeconds, seed.Orbit.ParentBody);
-            }
-            Sim.Promotion.VesselPromoted += OnDemoPromoted;
+            if (!world.Vessels.TryGetValue(WorldSeed.SeedVesselId, out var v)) return;
+            double t = world.Clock.GameTimeSeconds;
+            v.Orbit = surface
+                ? WorldSeed.CreateSurfaceVessel(_homeBody, _homeRadius, t).Orbit
+                : new Orbit(_homeRadius * 50.0, 0.0, 0.0, 0.0, 0.0, 0.0, t, _homeBody);
         }
 
         private void OnDemoPromoted(PromotionEvent e)
@@ -149,12 +156,12 @@ namespace KSPClone.Server
             if (nearSurface) SpawnGroundUnder(e);
         }
 
-        // Within ~2 km of Earth's surface, in the world frame.
+        // Within ~2 km of the home planet's surface, in the world frame.
         private bool IsNearSurface(Vector3d worldPos)
         {
             if (Sim?.World?.Bodies is null) return false;
-            var earth = Sim.World.Bodies.WorldPositionOf(CelestialBodyId.Planet, Sim.World.Clock.GameTimeSeconds);
-            return (worldPos - earth).Length - WorldSeed.EarthRadius < 2000.0;
+            var home = Sim.World.Bodies.WorldPositionOf(_homeBody, Sim.World.Clock.GameTimeSeconds);
+            return (worldPos - home).Length - _homeRadius < 2000.0;
         }
 
         // Create the static ground pad in the promoted craft's bubble scene,
@@ -223,9 +230,7 @@ namespace KSPClone.Server
             {
                 _repo = new WorldRepository(_connectionString);
                 _repo.Migrate();
-                _designStore = new DesignStore(_connectionString);
-                _designStore.Migrate(); // VAB Design tables (M3-T05)
-                return new WorldRestorer(_repo).RestoreOrSeed(bodies, WorldSeed.Seed);
+                return new WorldRestorer(_repo).RestoreOrSeed(bodies, SeedHomeSurface);
             }
             catch (System.Exception e)
             {
@@ -234,10 +239,31 @@ namespace KSPClone.Server
                 _repo = null;
                 _designStore = null;
                 var world = new SimWorld(bodies);
-                WorldSeed.Seed(world);
+                SeedHomeSurface(world);
                 return world;
             }
         }
+
+        // Load the authoritative star system from StreamingAssets (Constitution
+        // Art. 1 — the server owns the body set). Replaces the WorldSeed demo
+        // Sun/Earth/Moon triple with the real Hélia system content.
+        private StarSystemLoader.Result LoadStarSystem()
+        {
+            var path = System.IO.Path.Combine(
+                Application.streamingAssetsPath, StarSystemLoader.ContentFileName);
+            var system = StarSystemLoader.LoadFromFile(path);
+            Debug.Log($"[server] star system loaded: {system.LoadedBodies.Count} bodies, " +
+                      $"home={system.HomeBody}");
+            return system;
+        }
+
+        // Seed the demo craft resting on the home planet's equator (bootstrap
+        // callback for WorldRestorer / fresh in-memory world). The epoch is the
+        // current game time so the pre-promotion placeholder element pins the
+        // craft at the spawn point; velocity is zeroed on promotion.
+        private void SeedHomeSurface(SimWorld world) =>
+            world.RegisterVessel(WorldSeed.CreateSurfaceVessel(
+                _homeBody, _homeRadius, world.Clock.GameTimeSeconds));
 
         private void WirePersistence()
         {

@@ -43,40 +43,9 @@ namespace KSPClone.Navigation
         }
     }
 
-    /// <summary>
-    /// A planned burn: Δv expressed in the local orbital frame at
-    /// <see cref="GameTime"/> (prograde = velocity direction, normal = orbit
-    /// plane normal, radial = outward). Applying it yields the post-burn orbit.
-    /// </summary>
-    public readonly struct ManeuverNode
-    {
-        public readonly double GameTime;
-        public readonly double ProgradeMps;
-        public readonly double NormalMps;
-        public readonly double RadialOutMps;
-
-        public ManeuverNode(double gameTime, double progradeMps, double normalMps = 0.0, double radialOutMps = 0.0)
-        {
-            GameTime = gameTime; ProgradeMps = progradeMps;
-            NormalMps = normalMps; RadialOutMps = radialOutMps;
-        }
-
-        public double TotalDvMps =>
-            Math.Sqrt(ProgradeMps * ProgradeMps + NormalMps * NormalMps + RadialOutMps * RadialOutMps);
-
-        /// <summary>Impulsive burn: state at node time + Δv, rebuilt as an orbit.</summary>
-        public Orbit Apply(Orbit orbit, BodyRegistry registry)
-        {
-            var (pos, vel) = KeplerPropagator.StateAt(orbit, GameTime, registry);
-            var prograde = vel.Normalized();
-            var normal = Vector3d.Cross(pos, vel).Normalized();
-            var radial = Vector3d.Cross(normal, prograde); // completes the RH frame, ~outward
-
-            var newVel = vel + prograde * ProgradeMps + normal * NormalMps + radial * RadialOutMps;
-            var mu = registry.Get(orbit.ParentBody).GravParameterMu;
-            return StateVectorToOrbit.Convert(pos, newVel, mu, GameTime, orbit.ParentBody);
-        }
-    }
+    // ManeuverNode moved to KSPClone.SimCore (Assets/Scripts/SimCore/ManeuverNode.cs)
+    // so the authoritative Vessel can hold it (M6-T01, NAV-1/2). It is reused
+    // here via `using KSPClone.SimCore;` for prediction/preview.
 
     public enum SegmentEnd : byte { Horizon, SoiExit, SoiEntry }
 

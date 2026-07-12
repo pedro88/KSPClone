@@ -1,0 +1,1008 @@
+{
+ "meta": {
+  "version": "1.1",
+  "scale": "KSP-like (~1/10 réel)",
+  "units": {
+   "distance": "m",
+   "mass": "kg",
+   "mu": "m3/s2",
+   "temp": "K",
+   "pressure": "kPa"
+  },
+  "epoch": "t=0 au démarrage de la partie",
+  "density_note": "Densités ~10x le réel: voulu (rayons 1/10, gravités réalistes, comme KSP)",
+  "notes": "Toutes les valeurs dérivées (périodes, SOI, v_esc, T°) sont calculées, pas décoratives. Le simulateur DOIT utiliser mu (pas mass*G) pour éviter les erreurs d'arrondi.",
+  "validation_warnings": [],
+  "changelog": {
+   "1.1": "lore=12 + alliage=11 (aligné mission_tree), bloc sim par corps (KSPClone.SimCore, radians)",
+   "1.0": "système initial"
+  }
+ },
+ "star": {
+  "id": "helia",
+  "name": "Hélia",
+  "type": "star",
+  "spectral_class": "G8V",
+  "radius_m": 261600000.0,
+  "mu": 1.1723e+18,
+  "surface_temp_K": 5720,
+  "rotation_period_s": 432000,
+  "soi_m": null,
+  "description": "Naine jaune calme. Activité éruptive modérée (source des tempêtes solaires, SPEC-COOP-04).",
+  "irradiance_calibration": 0.5222,
+  "irradiance_note": "facteur appliqué à T_eq: l'étoile est optiquement une G8V mais son irradiance est calibrée gameplay (échelle KSP oblige)",
+  "sim": {
+   "gravParameterMu": 1.1723e+18,
+   "soiRadius": 1e+30,
+   "parentId": null,
+   "note": "SOI 'infinie' de la racine: SimCore exige soiRadius > 0"
+  }
+ },
+ "bodies": [
+  {
+   "id": "braise",
+   "name": "Braise",
+   "type": "planet",
+   "parent": "helia",
+   "radius_m": 240000.0,
+   "mu": 165000000000.0,
+   "rotation_period_s": 1180000,
+   "tidally_locked": false,
+   "albedo": 0.1,
+   "greenhouse_K": 0,
+   "atmosphere": null,
+   "orbit": {
+    "semi_major_axis_m": 5100000000.0,
+    "eccentricity": 0.19,
+    "inclination_deg": 6.5,
+    "arg_periapsis_deg": 15,
+    "lan_deg": 70,
+    "mean_anomaly_epoch_deg": 180,
+    "period_s": 2113565.7,
+    "period_readable": "24.46 j",
+    "mean_velocity_ms": 15161.2
+   },
+   "terrain": {
+    "max_altitude_m": 6800,
+    "roughness": 0.75,
+    "palette": "volcanic"
+   },
+   "science_multiplier": 2.4,
+   "description": "Monde de roche craquelée au périhélie brutal. Canyons d'effondrement, geysers de soufre au terminateur. Aucune atmosphère: atterrissage propulsif uniquement, budget thermique serré côté jour.",
+   "mass_kg": 2.4722804914593947e+21,
+   "density_kg_m3": 42694.8,
+   "surface_gravity_ms2": 2.865,
+   "escape_velocity_ms": 1172.6,
+   "soi_m": 9267194.0,
+   "synchronous_orbit_alt_m": 17747166.0,
+   "equilibrium_temp_K": 465.9,
+   "mean_surface_temp_K": 465.9,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 165000000000.0,
+    "soiRadius": 9267194.0,
+    "parentId": "helia",
+    "orbitAroundParent": {
+     "semiMajorAxis": 5100000000.0,
+     "eccentricity": 0.19,
+     "inclination": 0.11344640138,
+     "longitudeOfAscendingNode": 1.221730476396,
+     "argumentOfPeriapsis": 0.261799387799,
+     "meanAnomalyAtEpoch": 3.14159265359,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "sirene",
+   "name": "Sirène",
+   "type": "planet",
+   "parent": "helia",
+   "radius_m": 350000.0,
+   "mu": 600000000000.0,
+   "rotation_period_s": -9500000,
+   "tidally_locked": false,
+   "albedo": 0.72,
+   "greenhouse_K": 210,
+   "atmosphere": {
+    "height_m": 62000,
+    "surface_pressure_kPa": 940,
+    "composition": "CO2 dense, brumes d'acide",
+    "has_oxygen": false,
+    "drag_note": "aérofreinage très efficace mais chauffe extrême"
+   },
+   "orbit": {
+    "semi_major_axis_m": 9400000000.0,
+    "eccentricity": 0.012,
+    "inclination_deg": 2.1,
+    "arg_periapsis_deg": 300,
+    "lan_deg": 10,
+    "mean_anomaly_epoch_deg": 45,
+    "period_s": 5288740.6,
+    "period_readable": "61.21 j",
+    "mean_velocity_ms": 11167.5
+   },
+   "terrain": {
+    "max_altitude_m": 5200,
+    "roughness": 0.4,
+    "palette": "acid"
+   },
+   "science_multiplier": 2.0,
+   "description": "Serre infernale à rotation rétrograde. Le sol n'est visible qu'au radar. Parachutes surdimensionnés inutiles (l'air porte tout), mais chaque pièce exposée cuit: les avaries électroniques y sont 2x plus probables.",
+   "mass_kg": 8.990110878034164e+21,
+   "density_kg_m3": 50057.9,
+   "surface_gravity_ms2": 4.898,
+   "escape_velocity_ms": 1851.6,
+   "soi_m": 28626803.0,
+   "synchronous_orbit_alt_m": 110758233.0,
+   "equilibrium_temp_K": 256.3,
+   "mean_surface_temp_K": 466.3,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 600000000000.0,
+    "soiRadius": 28626803.0,
+    "parentId": "helia",
+    "orbitAroundParent": {
+     "semiMajorAxis": 9400000000.0,
+     "eccentricity": 0.012,
+     "inclination": 0.036651914292,
+     "longitudeOfAscendingNode": 0.174532925199,
+     "argumentOfPeriapsis": 5.235987755983,
+     "meanAnomalyAtEpoch": 0.785398163397,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "verdane",
+   "name": "Verdane",
+   "type": "planet",
+   "parent": "helia",
+   "home": true,
+   "radius_m": 600000.0,
+   "mu": 3531600000000.0,
+   "rotation_period_s": 21600,
+   "tidally_locked": false,
+   "albedo": 0.32,
+   "greenhouse_K": 22,
+   "atmosphere": {
+    "height_m": 70000,
+    "surface_pressure_kPa": 101.3,
+    "composition": "N2/O2",
+    "has_oxygen": true,
+    "drag_note": "profil KSP-like, rentrée sûre sous 2300 m/s avec bouclier"
+   },
+   "orbit": {
+    "semi_major_axis_m": 13600000000.0,
+    "eccentricity": 0.0,
+    "inclination_deg": 0.0,
+    "arg_periapsis_deg": 0,
+    "lan_deg": 0,
+    "mean_anomaly_epoch_deg": 0,
+    "period_s": 9203835.5,
+    "period_readable": "106.53 j",
+    "mean_velocity_ms": 9284.3
+   },
+   "terrain": {
+    "max_altitude_m": 6100,
+    "roughness": 0.5,
+    "palette": "temperate",
+    "ocean": true,
+    "ocean_level_m": 0
+   },
+   "science_multiplier": 0.3,
+   "description": "Monde d'origine. Océans, continents tempérés, deux lunes qui font de belles nuits et de bons tutoriels de transfert.",
+   "mass_kg": 5.291579262810909e+22,
+   "density_kg_m3": 58484.8,
+   "surface_gravity_ms2": 9.81,
+   "escape_velocity_ms": 3431.0,
+   "soi_m": 84161217.0,
+   "synchronous_orbit_alt_m": 2868751.0,
+   "equilibrium_temp_K": 266.0,
+   "mean_surface_temp_K": 288.0,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 3531600000000.0,
+    "soiRadius": 84161217.0,
+    "parentId": "helia",
+    "orbitAroundParent": {
+     "semiMajorAxis": 13600000000.0,
+     "eccentricity": 0.0,
+     "inclination": 0.0,
+     "longitudeOfAscendingNode": 0.0,
+     "argumentOfPeriapsis": 0.0,
+     "meanAnomalyAtEpoch": 0.0,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "meline",
+   "name": "Méline",
+   "type": "moon",
+   "parent": "verdane",
+   "radius_m": 190000.0,
+   "mu": 62000000000.0,
+   "rotation_period_s": null,
+   "tidally_locked": true,
+   "albedo": 0.12,
+   "greenhouse_K": 0,
+   "atmosphere": null,
+   "orbit": {
+    "semi_major_axis_m": 11500000.0,
+    "eccentricity": 0.0,
+    "inclination_deg": 0.2,
+    "arg_periapsis_deg": 0,
+    "lan_deg": 0,
+    "mean_anomaly_epoch_deg": 100,
+    "period_s": 130389.0,
+    "period_readable": "36.22 h",
+    "mean_velocity_ms": 554.2
+   },
+   "terrain": {
+    "max_altitude_m": 6300,
+    "roughness": 0.7,
+    "palette": "lunar"
+   },
+   "science_multiplier": 1.6,
+   "description": "Grande lune grise criblée de cratères. La destination du premier alunissage. Mers de poussière plates idéales pour se poser, hauts plateaux traîtres au terminateur.",
+   "mass_kg": 9.289781240635302e+20,
+   "density_kg_m3": 32333.7,
+   "surface_gravity_ms2": 1.717,
+   "escape_velocity_ms": 807.9,
+   "soi_m": 2282790.0,
+   "equilibrium_temp_K": 283.7,
+   "mean_surface_temp_K": 283.7,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 62000000000.0,
+    "soiRadius": 2282790.0,
+    "parentId": "verdane",
+    "orbitAroundParent": {
+     "semiMajorAxis": 11500000.0,
+     "eccentricity": 0.0,
+     "inclination": 0.003490658504,
+     "longitudeOfAscendingNode": 0.0,
+     "argumentOfPeriapsis": 0.0,
+     "meanAnomalyAtEpoch": 1.745329251994,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "croc",
+   "name": "Croc",
+   "type": "moon",
+   "parent": "verdane",
+   "radius_m": 65000.0,
+   "mu": 1900000000.0,
+   "rotation_period_s": null,
+   "tidally_locked": true,
+   "albedo": 0.25,
+   "greenhouse_K": 0,
+   "atmosphere": null,
+   "orbit": {
+    "semi_major_axis_m": 31000000.0,
+    "eccentricity": 0.03,
+    "inclination_deg": 5.8,
+    "arg_periapsis_deg": 40,
+    "lan_deg": 80,
+    "mean_anomaly_epoch_deg": 250,
+    "period_s": 577080.8,
+    "period_readable": "6.68 j",
+    "mean_velocity_ms": 337.5
+   },
+   "terrain": {
+    "max_altitude_m": 5100,
+    "roughness": 0.9,
+    "palette": "lunar_dark"
+   },
+   "science_multiplier": 2.1,
+   "description": "Petit satellite biscornu, probablement un astéroïde capturé. Gravité si faible qu'un saut EVA trop enthousiaste met en orbite. Inclinaison pénible: viser le bon plan avant le transfert.",
+   "mass_kg": 2.846868444710818e+19,
+   "density_kg_m3": 24747.9,
+   "surface_gravity_ms2": 0.45,
+   "escape_velocity_ms": 241.8,
+   "soi_m": 1526422.0,
+   "equilibrium_temp_K": 272.6,
+   "mean_surface_temp_K": 272.6,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 1900000000.0,
+    "soiRadius": 1526422.0,
+    "parentId": "verdane",
+    "orbitAroundParent": {
+     "semiMajorAxis": 31000000.0,
+     "eccentricity": 0.03,
+     "inclination": 0.101229096616,
+     "longitudeOfAscendingNode": 1.396263401595,
+     "argumentOfPeriapsis": 0.698131700798,
+     "meanAnomalyAtEpoch": 4.363323129986,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "ocre",
+   "name": "Ocre",
+   "type": "planet",
+   "parent": "helia",
+   "radius_m": 320000.0,
+   "mu": 300000000000.0,
+   "rotation_period_s": 65000,
+   "tidally_locked": false,
+   "albedo": 0.17,
+   "greenhouse_K": 8,
+   "atmosphere": {
+    "height_m": 50000,
+    "surface_pressure_kPa": 6.8,
+    "composition": "CO2 ténu",
+    "has_oxygen": false,
+    "drag_note": "parachutes insuffisants seuls: prévoir rétro-propulsion finale"
+   },
+   "orbit": {
+    "semi_major_axis_m": 20900000000.0,
+    "eccentricity": 0.051,
+    "inclination_deg": 0.06,
+    "arg_periapsis_deg": 0,
+    "lan_deg": 135,
+    "mean_anomaly_epoch_deg": 320,
+    "period_s": 17533956.1,
+    "period_readable": "202.94 j",
+    "mean_velocity_ms": 7489.4
+   },
+   "terrain": {
+    "max_altitude_m": 8200,
+    "roughness": 0.6,
+    "palette": "rust"
+   },
+   "science_multiplier": 1.8,
+   "description": "Déserts rouille, canyons géants, calottes de glace sale aux pôles. La cible interplanétaire 'raisonnable' — et le théâtre principal des artefacts Précurseurs.",
+   "mass_kg": 4.495055439017082e+21,
+   "density_kg_m3": 32748.9,
+   "surface_gravity_ms2": 2.93,
+   "escape_velocity_ms": 1369.3,
+   "soi_m": 48236888.0,
+   "synchronous_orbit_alt_m": 2858309.0,
+   "equilibrium_temp_K": 225.5,
+   "mean_surface_temp_K": 233.5,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 300000000000.0,
+    "soiRadius": 48236888.0,
+    "parentId": "helia",
+    "orbitAroundParent": {
+     "semiMajorAxis": 20900000000.0,
+     "eccentricity": 0.051,
+     "inclination": 0.001047197551,
+     "longitudeOfAscendingNode": 2.356194490192,
+     "argumentOfPeriapsis": 0.0,
+     "meanAnomalyAtEpoch": 5.585053606382,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "silex",
+   "name": "Silex",
+   "type": "moon",
+   "parent": "ocre",
+   "radius_m": 28000.0,
+   "mu": 140000000.0,
+   "rotation_period_s": null,
+   "tidally_locked": true,
+   "albedo": 0.07,
+   "greenhouse_K": 0,
+   "atmosphere": null,
+   "orbit": {
+    "semi_major_axis_m": 4200000.0,
+    "eccentricity": 0.005,
+    "inclination_deg": 1.1,
+    "arg_periapsis_deg": 0,
+    "lan_deg": 20,
+    "mean_anomaly_epoch_deg": 10,
+    "period_s": 98740.0,
+    "period_readable": "27.43 h",
+    "mean_velocity_ms": 267.3
+   },
+   "terrain": {
+    "max_altitude_m": 2900,
+    "roughness": 1.0,
+    "palette": "lunar_dark"
+   },
+   "science_multiplier": 2.3,
+   "description": "Caillou sombre en orbite basse d'Ocre. Se poser dessus relève plus du docking que de l'atterrissage.",
+   "mass_kg": 2.0976925382079713e+18,
+   "density_kg_m3": 22812.8,
+   "surface_gravity_ms2": 0.179,
+   "escape_velocity_ms": 100.0,
+   "soi_m": 195367.0,
+   "equilibrium_temp_K": 232.1,
+   "mean_surface_temp_K": 232.1,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 140000000.0,
+    "soiRadius": 195367.0,
+    "parentId": "ocre",
+    "orbitAroundParent": {
+     "semiMajorAxis": 4200000.0,
+     "eccentricity": 0.005,
+     "inclination": 0.019198621772,
+     "longitudeOfAscendingNode": 0.349065850399,
+     "argumentOfPeriapsis": 0.0,
+     "meanAnomalyAtEpoch": 0.174532925199,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "goliath",
+   "name": "Goliath",
+   "type": "gas_giant",
+   "parent": "helia",
+   "radius_m": 6000000.0,
+   "mu": 283000000000000.0,
+   "rotation_period_s": 36000,
+   "tidally_locked": false,
+   "albedo": 0.5,
+   "greenhouse_K": 0,
+   "atmosphere": {
+    "height_m": 1400000.0,
+    "surface_pressure_kPa": 15000,
+    "composition": "H2/He, bandes ammoniac",
+    "has_oxygen": false,
+    "drag_note": "pas de surface: descendre = mourir écrasé. Aérocapture possible haut dans l'atmosphère"
+   },
+   "orbit": {
+    "semi_major_axis_m": 69000000000.0,
+    "eccentricity": 0.048,
+    "inclination_deg": 1.3,
+    "arg_periapsis_deg": 220,
+    "lan_deg": 52,
+    "mean_anomaly_epoch_deg": 140,
+    "period_s": 105180231.4,
+    "period_readable": "1217.36 j",
+    "mean_velocity_ms": 4121.9
+   },
+   "terrain": {
+    "max_altitude_m": 0,
+    "roughness": 0.0,
+    "palette": "gas_bands"
+   },
+   "science_multiplier": 2.5,
+   "description": "Géante à bandes ocres et blanches, mini-système à elle seule. Sa gravité offre des assists gratuits vers le système externe — et capture les imprudents.",
+   "mass_kg": 4.2403356308061137e+24,
+   "density_kg_m3": 4686.6,
+   "surface_gravity_ms2": 7.861,
+   "escape_velocity_ms": 9712.5,
+   "soi_m": 2465744988.0,
+   "synchronous_orbit_alt_m": 15022155.0,
+   "equilibrium_temp_K": 109.4,
+   "mean_surface_temp_K": 109.4,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 283000000000000.0,
+    "soiRadius": 2465744988.0,
+    "parentId": "helia",
+    "orbitAroundParent": {
+     "semiMajorAxis": 69000000000.0,
+     "eccentricity": 0.048,
+     "inclination": 0.022689280276,
+     "longitudeOfAscendingNode": 0.907571211037,
+     "argumentOfPeriapsis": 3.839724354388,
+     "meanAnomalyAtEpoch": 2.443460952792,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "vulcain",
+   "name": "Vulcain",
+   "type": "moon",
+   "parent": "goliath",
+   "radius_m": 160000.0,
+   "mu": 34000000000.0,
+   "rotation_period_s": null,
+   "tidally_locked": true,
+   "albedo": 0.55,
+   "greenhouse_K": 4,
+   "atmosphere": null,
+   "orbit": {
+    "semi_major_axis_m": 26000000.0,
+    "eccentricity": 0.004,
+    "inclination_deg": 0.3,
+    "arg_periapsis_deg": 0,
+    "lan_deg": 0,
+    "mean_anomaly_epoch_deg": 60,
+    "period_s": 49516.1,
+    "period_readable": "13.75 h",
+    "mean_velocity_ms": 3299.2
+   },
+   "terrain": {
+    "max_altitude_m": 4800,
+    "roughness": 0.65,
+    "palette": "sulfur"
+   },
+   "science_multiplier": 2.7,
+   "description": "Lune torturée par les marées de Goliath: volcans de soufre actifs, panaches visibles depuis l'orbite. Les éruptions sont un hasard environnemental local (hook SPEC-COOP-04 v2).",
+   "mass_kg": 5.094396164219359e+20,
+   "density_kg_m3": 29692.3,
+   "surface_gravity_ms2": 1.328,
+   "escape_velocity_ms": 651.9,
+   "soi_m": 702830.0,
+   "equilibrium_temp_K": 106.5,
+   "mean_surface_temp_K": 110.5,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 34000000000.0,
+    "soiRadius": 702830.0,
+    "parentId": "goliath",
+    "orbitAroundParent": {
+     "semiMajorAxis": 26000000.0,
+     "eccentricity": 0.004,
+     "inclination": 0.005235987756,
+     "longitudeOfAscendingNode": 0.0,
+     "argumentOfPeriapsis": 0.0,
+     "meanAnomalyAtEpoch": 1.047197551197,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "glacia",
+   "name": "Glacia",
+   "type": "moon",
+   "parent": "goliath",
+   "radius_m": 250000.0,
+   "mu": 120000000000.0,
+   "rotation_period_s": null,
+   "tidally_locked": true,
+   "albedo": 0.85,
+   "greenhouse_K": 0,
+   "atmosphere": null,
+   "orbit": {
+    "semi_major_axis_m": 68000000.0,
+    "eccentricity": 0.001,
+    "inclination_deg": 0.1,
+    "arg_periapsis_deg": 0,
+    "lan_deg": 0,
+    "mean_anomaly_epoch_deg": 200,
+    "period_s": 209435.4,
+    "period_readable": "58.18 h",
+    "mean_velocity_ms": 2040.0
+   },
+   "terrain": {
+    "max_altitude_m": 1900,
+    "roughness": 0.25,
+    "palette": "ice"
+   },
+   "science_multiplier": 2.8,
+   "description": "Boule de glace lisse striée de fractures. Sous la croûte, un océan liquide — les Précurseurs y ont laissé quelque chose. Surface glissante: jambes d'atterrissage à crampons recommandées.",
+   "mass_kg": 1.7980221756068326e+21,
+   "density_kg_m3": 27471.8,
+   "surface_gravity_ms2": 1.92,
+   "escape_velocity_ms": 979.8,
+   "soi_m": 3044156.0,
+   "equilibrium_temp_K": 80.9,
+   "mean_surface_temp_K": 80.9,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 120000000000.0,
+    "soiRadius": 3044156.0,
+    "parentId": "goliath",
+    "orbitAroundParent": {
+     "semiMajorAxis": 68000000.0,
+     "eccentricity": 0.001,
+     "inclination": 0.001745329252,
+     "longitudeOfAscendingNode": 0.0,
+     "argumentOfPeriapsis": 0.0,
+     "meanAnomalyAtEpoch": 3.490658503989,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "cendre",
+   "name": "Cendre",
+   "type": "moon",
+   "parent": "goliath",
+   "radius_m": 90000.0,
+   "mu": 4500000000.0,
+   "rotation_period_s": null,
+   "tidally_locked": true,
+   "albedo": 0.09,
+   "greenhouse_K": 0,
+   "atmosphere": null,
+   "orbit": {
+    "semi_major_axis_m": 155000000.0,
+    "eccentricity": 0.02,
+    "inclination_deg": 3.2,
+    "arg_periapsis_deg": 90,
+    "lan_deg": 30,
+    "mean_anomaly_epoch_deg": 15,
+    "period_s": 720749.2,
+    "period_readable": "8.34 j",
+    "mean_velocity_ms": 1351.2
+   },
+   "terrain": {
+    "max_altitude_m": 3600,
+    "roughness": 0.8,
+    "palette": "lunar_dark"
+   },
+   "science_multiplier": 2.6,
+   "description": "Lune charbonneuse externe, poussière fine qui colle aux visières et encrasse les mécanismes (wear x1.5 au sol).",
+   "mass_kg": 6.742583158525623e+19,
+   "density_kg_m3": 22080.6,
+   "surface_gravity_ms2": 0.556,
+   "escape_velocity_ms": 316.2,
+   "soi_m": 1865959.0,
+   "equilibrium_temp_K": 127.0,
+   "mean_surface_temp_K": 127.0,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 4500000000.0,
+    "soiRadius": 1865959.0,
+    "parentId": "goliath",
+    "orbitAroundParent": {
+     "semiMajorAxis": 155000000.0,
+     "eccentricity": 0.02,
+     "inclination": 0.055850536064,
+     "longitudeOfAscendingNode": 0.523598775598,
+     "argumentOfPeriapsis": 1.570796326795,
+     "meanAnomalyAtEpoch": 0.261799387799,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "ondine",
+   "name": "Ondine",
+   "type": "ice_giant",
+   "parent": "helia",
+   "radius_m": 3400000.0,
+   "mu": 61000000000000.0,
+   "rotation_period_s": 58000,
+   "tidally_locked": false,
+   "albedo": 0.6,
+   "greenhouse_K": 0,
+   "atmosphere": {
+    "height_m": 900000.0,
+    "surface_pressure_kPa": 8000,
+    "composition": "H2/He/CH4 (bleu profond)",
+    "has_oxygen": false,
+    "drag_note": "aérocapture possible, vents violents"
+   },
+   "orbit": {
+    "semi_major_axis_m": 171000000000.0,
+    "eccentricity": 0.03,
+    "inclination_deg": 2.6,
+    "arg_periapsis_deg": 50,
+    "lan_deg": 300,
+    "mean_anomaly_epoch_deg": 280,
+    "period_s": 410350201.9,
+    "period_readable": "4749.42 j",
+    "mean_velocity_ms": 2618.3
+   },
+   "terrain": {
+    "max_altitude_m": 0,
+    "roughness": 0.0,
+    "palette": "ice_giant"
+   },
+   "science_multiplier": 3.2,
+   "description": "Géante bleue lointaine, fenêtres de transfert rares. Y aller est un projet de fin de carrière — ou d'assemblage orbital (SPEC-MULTI-04).",
+   "mass_kg": 9.139946059334732e+23,
+   "density_kg_m3": 5551.6,
+   "surface_gravity_ms2": 5.277,
+   "escape_velocity_ms": 5990.2,
+   "soi_m": 3307596612.0,
+   "synchronous_orbit_alt_m": 13922425.0,
+   "equilibrium_temp_K": 65.7,
+   "mean_surface_temp_K": 65.7,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 61000000000000.0,
+    "soiRadius": 3307596612.0,
+    "parentId": "helia",
+    "orbitAroundParent": {
+     "semiMajorAxis": 171000000000.0,
+     "eccentricity": 0.03,
+     "inclination": 0.045378560552,
+     "longitudeOfAscendingNode": 5.235987755983,
+     "argumentOfPeriapsis": 0.872664625997,
+     "meanAnomalyAtEpoch": 4.886921905584,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "errante",
+   "name": "Errante",
+   "type": "moon",
+   "parent": "ondine",
+   "radius_m": 110000.0,
+   "mu": 9000000000.0,
+   "rotation_period_s": 34000,
+   "tidally_locked": false,
+   "retrograde": true,
+   "albedo": 0.45,
+   "greenhouse_K": 0,
+   "atmosphere": null,
+   "orbit": {
+    "semi_major_axis_m": 95000000.0,
+    "eccentricity": 0.14,
+    "inclination_deg": 168.0,
+    "arg_periapsis_deg": 120,
+    "lan_deg": 45,
+    "mean_anomaly_epoch_deg": 90,
+    "period_s": 744904.1,
+    "period_readable": "8.62 j",
+    "mean_velocity_ms": 801.3
+   },
+   "terrain": {
+    "max_altitude_m": 4100,
+    "roughness": 0.55,
+    "palette": "ice_dirty"
+   },
+   "science_multiplier": 3.6,
+   "description": "Lune RÉTROGRADE (i=168°): un objet capturé, peut-être extérieur au système. Sa composition ne colle pas au reste — les Précurseurs le savaient aussi.",
+   "mass_kg": 1.3485166317051245e+20,
+   "density_kg_m3": 24187.4,
+   "surface_gravity_ms2": 0.744,
+   "escape_velocity_ms": 404.5,
+   "soi_m": 2787974.0,
+   "synchronous_orbit_alt_m": 531131.0,
+   "equilibrium_temp_K": 71.1,
+   "mean_surface_temp_K": 71.1,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 9000000000.0,
+    "soiRadius": 2787974.0,
+    "parentId": "ondine",
+    "orbitAroundParent": {
+     "semiMajorAxis": 95000000.0,
+     "eccentricity": 0.14,
+     "inclination": 2.93215314335,
+     "longitudeOfAscendingNode": 0.785398163397,
+     "argumentOfPeriapsis": 2.094395102393,
+     "meanAnomalyAtEpoch": 1.570796326795,
+     "epochGameTime": 0.0
+    }
+   }
+  },
+  {
+   "id": "frimas",
+   "name": "Frimas",
+   "type": "dwarf_planet",
+   "parent": "helia",
+   "radius_m": 130000.0,
+   "mu": 11000000000.0,
+   "rotation_period_s": 140000,
+   "tidally_locked": false,
+   "albedo": 0.65,
+   "greenhouse_K": 0,
+   "atmosphere": null,
+   "orbit": {
+    "semi_major_axis_m": 340000000000.0,
+    "eccentricity": 0.24,
+    "inclination_deg": 11.5,
+    "arg_periapsis_deg": 260,
+    "lan_deg": 190,
+    "mean_anomaly_epoch_deg": 330,
+    "period_s": 1150479438.8,
+    "period_readable": "13315.73 j",
+    "mean_velocity_ms": 1856.9
+   },
+   "terrain": {
+    "max_altitude_m": 3800,
+    "roughness": 0.5,
+    "palette": "ice"
+   },
+   "science_multiplier": 4.0,
+   "description": "Naine gelée sur orbite excentrique et inclinée. Le bout du monde. Un signal en émane depuis toujours — personne n'est encore allé voir.",
+   "mass_kg": 1.6481869943062633e+20,
+   "density_kg_m3": 17909.7,
+   "surface_gravity_ms2": 0.651,
+   "escape_velocity_ms": 411.4,
+   "soi_m": 209131997.0,
+   "synchronous_orbit_alt_m": 1631015.0,
+   "equilibrium_temp_K": 45.1,
+   "mean_surface_temp_K": 45.1,
+   "sim": {
+    "note": "champs alignés KSPClone.SimCore.Orbit/CelestialBody (radians, SI, EpochGameTime=0)",
+    "gravParameterMu": 11000000000.0,
+    "soiRadius": 209131997.0,
+    "parentId": "helia",
+    "orbitAroundParent": {
+     "semiMajorAxis": 340000000000.0,
+     "eccentricity": 0.24,
+     "inclination": 0.200712863979,
+     "longitudeOfAscendingNode": 3.316125578789,
+     "argumentOfPeriapsis": 4.537856055185,
+     "meanAnomalyAtEpoch": 5.759586531581,
+     "epochGameTime": 0.0
+    }
+   }
+  }
+ ],
+ "asteroid_belt": {
+  "id": "morcel",
+  "name": "Ceinture de Morcel",
+  "type": "asteroid_belt",
+  "parent": "helia",
+  "inner_radius_m": 34000000000.0,
+  "outer_radius_m": 46000000000.0,
+  "inclination_spread_deg": 8.0,
+  "eccentricity_range": [
+   0.0,
+   0.15
+  ],
+  "spawn_rules": {
+   "density": "12 astéroïdes trackés simultanément max (spawn/despawn dynamique serveur)",
+   "size_classes_m": {
+    "A": [
+     3,
+     8
+    ],
+    "B": [
+     8,
+     20
+    ],
+    "C": [
+     20,
+     45
+    ],
+    "D": [
+     45,
+     90
+    ],
+    "E": [
+     90,
+     160
+    ]
+   },
+   "class_weights": [
+    35,
+    30,
+    20,
+    10,
+    5
+   ],
+   "composition_types": [
+    "chondrite (commun)",
+    "métallique (rare, science x1.5)",
+    "glacé (rare, hook ISRU futur)"
+   ],
+   "mesh_note": "meshes procéduraux runtime: icosphère bruitée seed = id astéroïde (voir gen_asteroid dans gen_bodies.py)"
+  },
+  "gameplay": "Capture d'astéroïde = docking sur un objet sans port (grappin v2) ou étude en co-orbite. Zone d'apparition privilégiée des artefacts mobiles.",
+  "science_multiplier": 3.0
+ },
+ "precursor_artifacts": {
+  "faction_lore": "Les Précurseurs: civilisation disparue il y a ~2M d'années. Ils n'ont laissé ni villes ni tombes — uniquement des machines qui attendent. Chaque artefact découvert débloque un fragment de leur histoire (12 fragments = arc complet). Répartition: 12 fragments de lore, 11 fragments d'alliage (le tier final en coûte 6).",
+  "detection": "Anomalie magnétique visible au scan orbital (nouvelle action du poste Navigation, portée 250 km, cône 15°). La stat science de l'occupant réduit le bruit de localisation: ±(20-2*science) km.",
+  "artifacts": [
+   {
+    "id": "monolithe_meline",
+    "name": "Le Premier Monolithe",
+    "type": "monolithe",
+    "body": "meline",
+    "location": {
+     "lat": -12.4,
+     "lon": 47.9
+    },
+    "mesh": "artifact_monolith",
+    "discovery": "anomalie magnétique + visible à l'œil (8m de haut, noir parfait)",
+    "coop_requirement": null,
+    "reward": {
+     "science": 150,
+     "lore_fragment": 1,
+     "alliage_precurseur": 1
+    },
+    "note": "Le tutoriel des artefacts: proche du site d'alunissage 'naturel', quasi impossible à rater."
+   },
+   {
+    "id": "porte_ocre",
+    "name": "La Porte Muette",
+    "type": "anneau",
+    "body": "ocre",
+    "location": {
+     "lat": 4.2,
+     "lon": -118.0
+    },
+    "mesh": "artifact_ring",
+    "discovery": "anomalie majeure, visible depuis l'orbite basse (anneau de 60m posé verticalement)",
+    "coop_requirement": "2 pupitres à 400m l'un de l'autre à activer dans la même fenêtre de 10s",
+    "reward": {
+     "science": 400,
+     "lore_fragment": 2,
+     "unlock": "le scan orbital révèle désormais les artefacts en surbrillance permanente",
+     "alliage_precurseur": 2
+    },
+    "note": "Rien ne se passe quand elle s'active. Juste un son. Les fragments 7+ expliquent pourquoi."
+   },
+   {
+    "id": "epave_ceinture",
+    "name": "Le Vaisseau-Semence",
+    "type": "epave",
+    "body": "morcel",
+    "location": {
+     "orbit": {
+      "semi_major_axis_m": 41000000000.0,
+      "eccentricity": 0.09,
+      "inclination_deg": 6.1
+     }
+    },
+    "mesh": "artifact_wreck",
+    "discovery": "signal radio faible détectable depuis n'importe où dans la ceinture (direction seule, triangulation à 2 vaisseaux = position exacte — hook coop)",
+    "coop_requirement": "triangulation recommandée (sinon recherche visuelle longue)",
+    "reward": {
+     "science": 600,
+     "lore_fragment": 2,
+     "spares": "3 spares de technologie Précurseur (kits universels: réparent tout mode)",
+     "alliage_precurseur": 2
+    },
+    "note": "Une coque de 200m, morte, en rotation lente. Docking sur épave en rotation = le défi de pilotage du jeu."
+   },
+   {
+    "id": "reseau_glacia",
+    "name": "Les Aiguilles de Glacia",
+    "type": "antennes",
+    "body": "glacia",
+    "location": {
+     "lat": 71.0,
+     "lon": 12.5
+    },
+    "mesh": "artifact_spires",
+    "discovery": "trois flèches de 40m émergent de la glace, alignées sur... Errante",
+    "coop_requirement": "un joueur au sommet d'une aiguille (EVA escalade), un au pupitre de base",
+    "reward": {
+     "science": 500,
+     "lore_fragment": 2,
+     "unlock": "révèle l'anomalie d'Errante sur la carte",
+     "alliage_precurseur": 0
+    },
+    "note": "Les aiguilles chantent quand Errante passe au zénith (toutes les ~31h, calculable au poste Navigation)."
+   },
+   {
+    "id": "coeur_errante",
+    "name": "Le Cœur d'Errante",
+    "type": "structure_enfouie",
+    "body": "errante",
+    "location": {
+     "lat": 0.0,
+     "lon": 0.0
+    },
+    "mesh": "artifact_vault",
+    "discovery": "uniquement après Les Aiguilles de Glacia. Anomalie massive au point sub-Ondine",
+    "coop_requirement": "aucun, mais l'orbite rétrograde inclinée d'Errante rend l'accès brutal (~2x le Δv d'une lune sage)",
+    "reward": {
+     "science": 1200,
+     "lore_fragment": 3,
+     "unlock": "trait d'équipage 'Éveillé' (+1 science permanent, tout le roster)",
+     "alliage_precurseur": 3
+    },
+    "note": "Errante n'est pas une lune. Le fragment 11 est ici."
+   },
+   {
+    "id": "balise_frimas",
+    "name": "Le Phare de Frimas",
+    "type": "balise",
+    "body": "frimas",
+    "location": {
+     "lat": -88.0,
+     "lon": 0.0
+    },
+    "mesh": "artifact_beacon",
+    "discovery": "LE signal connu depuis le début de la partie (mentionné au tutoriel). Pôle sud de Frimas",
+    "coop_requirement": "expédition de facto coop (Δv et durée: assemblage orbital quasi obligatoire)",
+    "reward": {
+     "science": 2000,
+     "lore_fragment": 2,
+     "unlock": "fin de l'arc Précurseurs (v1). Le phare... répond.",
+     "alliage_precurseur": 3
+    },
+    "note": "Contenu de fin de campagne. Le fragment 12 est une question, pas une réponse — hook pour une extension."
+   }
+  ]
+ }
+}

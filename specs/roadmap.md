@@ -17,8 +17,10 @@ Updated as milestones land. Detailed ticket status lives in [GitHub issues](http
 - **M2 — Multi-crew stations: ✅ COMPLETE (code) except T09; validated headless.** On `feat/m2`. Occupancy (CREW-2/3) was delivered early by M1-T22 (`Station` + `ControlRegistry`). New: `StationSystemMap` — the disjoint system partition proven by construction (CREW-1, Art. 6); `ServerSimulation.SubmitStationInput` routes per-station input gated by system ownership (CREW-1); `StationDriver` + `IStationAutomation` source unoccupied stations from automation each tick (CREW-4), with `PilotSasAutomation` (rate-damping attitude hold); disconnect vacates with no reserved seat and reconnect re-races (CREW-5). Auto-stage (M2-T09) is deferred — no staging model until the M3 part tree. Surfaced + fixed a latent M1 attitude bug (rigidbody inertia tensor unset → torque diverged). Validated in Unity batchmode: EditMode 257/257, PlayMode 3/3 (incl. SAS damping + Tsiolkovsky Δv). CREW-1/2/3/4(partial)/5 live.
 - **M2.5 — Presentation & surface (post-M2, `feat/sun-celestial-body`):** procedural skybox (Sun/Earth/Moon billboards, M2.5-T01) + surface launch with ground contact (M2.5-T02, PHYS-7, ADR-0018 — landed craft is active-physics resting on a flat tangent-plane collider at the body's +Y pole so radial-up = world +Y). SimCore parts unit-tested; PhysX contact validated in-editor. See [tasks/M2.5-celestial-skybox.md](tasks/M2.5-celestial-skybox.md).
 - **M3 — Collaborative VAB: ✅ COMPLETE (code); runtime/DB validation pending.** On `feat/m3-collaborative-vab` (ADR-0020). T01–T08 landed: the engine-agnostic `KSPClone.Construction` assembly (asmdef references *nothing* — machine-checkable Art. 7) holds the part-tree model (`Design`/`PartNode`/`PartTree`/`PartCatalog`), the pure `PartTreeMutator` (add/remove/move + typed rejections), the server op-log (`DesignEditService` — arrival-order seq, server-assigned node ids, fold==tree invariant), editor sessions + ordered client `DesignReplica` + `DesignEditCoordinator` (two editors converge), and `SubtreeLockManager` (claim/deny/auto-release + `PreApplyGate` enforcement). `KSPClone.Net` adds the Design replication channel codec (msg tags 5–10); `KSPClone.Launch` (references SimCore **and** Construction — the sole meeting point) instantiates a Design→Vessel; `KSPClone.Persistence` adds `DesignStore` (relational write-through + restore). BUILD-1/2/3/4 implemented; SimCore/Construction/Net logic unit-tested in EditMode. **Transport now wired** (`ServerVabHost`/`ClientNetPeer`/`ClientVabModel`) with a **KSP-like stock-parts catalogue**, a **VAB UI** (press **B**), and **launch onto the M2.5 pad** (engines + wet mass built from parts; any craft promoted near the surface gets a ground pad). Pending: `DesignStore` write-through per op (persistence built, not wired) + in-editor validation of the full path (same staging as M1).
-- **M4 — Comms & ground control:** not started.
+- **M4 — Comms & ground control: ✅ COMPLETE (code); voice audio + in-editor validation pending.** On `feat/m4-comms` (stacked on M6). Design decisions resolved (ADR-0021 voice/dedicated channel, ADR-0022 ground control). Engine-agnostic `KSPClone.SimCore.Comms`: `CommNetGraph` (T01), `OcclusionTest`+`LinkEvaluator` (T02), `LinkStatusService` hysteresis replicated + LINK/BLACKOUT HUD (T03), `BlackoutGate` cutting `NetworkedCapability` — the M6 node compute is cut in blackout, crew hand-flight never (T04), `CommandabilityGate` dead-stick (T05), `CommsRouter` voice routing over opaque frames (T07), `GroundControlAssignment`/`GroundControlBonus`/`GroundControlReadModel` — opt-in multi assignment, presence bonuses, read-only projection (T09/T10/T12). Voice wire + server relay + client `VoiceComms` push-to-talk (T08, experimental raw-PCM). `ServerSimulation` assembles the CommNet + commits link each tick + exposes `Voice`/`GroundControl`; `ServerBootstrap` seeds a home ground station. COMMS-1/2/3/4/5/6 implemented; EditMode 411/411. Pending: voice audio DSP is raw-PCM placeholder (real codec later); ground-control bonuses beyond antenna margin await their subsystems (telemetry cadence, scan-noise, PROG science); DB persistence of link deferred (re-derived from geometry); all client/Unity paths (HUD, VoiceComms) validated in-editor next.
 - **M5 — Progression (Science mode):** not started.
+- **M6 — Navigation & maneuver planning: ✅ COMPLETE (code); client map runtime-validation pending.** On `feat/m6-navigation` (branched from the M3 head). Authoritative Navigator-owned *maneuver node* + closed-form *planned trajectory* + client *map view*, built server→wire→client. SimCore: `ManeuverNode` (moved from `KSPClone.Navigation` so the authoritative `Vessel` holds it) + `Vessel.ManeuverNode` + `ServerSimulation.SubmitManeuverNode` (Navigator-gated, future-time only, sole author). Navigation: `NavigationService.PlannedTrajectory`. POI: the node time auto-limits warp (`PoiScanner`). Wire: `SetManeuverNode` request (tag 16) + node in the vessel snapshot; `ClientNetPeer.SetManeuverNode`/`TryGetManeuverNode`. Client: the dormant `MapViewRenderer` wired to a dedicated map camera (toggle **M**) + a `ClientNavModel` node editor (draft → preview → commit). NAV-1/2/3/4/5 implemented; SimCore/Net/Navigation logic unit-tested (EditMode 388/388, incl. codec round-trip + loopback set/refuse). Caveat: the client map (T05/T06 — MonoBehaviour camera/UI) is compile-validated only; map framing/zoom + the node-editor interaction await an in-editor run. Blackout-gating the node/map (NodeCompute capability) is layered on later by M4-T40.
+- **World boot on the real star system + cockpit presentation (post-M6, on `feat/m6-navigation`):** the server and client now load the **Hélia** system from `Assets/StreamingAssets/star_system_v1.1.json` (`StarSystemLoader`) and seed the craft resting on **Verdane's equator**, replacing the Sun/Earth/Moon `WorldSeed` demo (WorldSeed stays for tests). `CelestialBody` gained a physical `Radius` (from `radius_m`); the skybox + debug overlay are data-driven from the registry. Presentation: a **cockpit/nose camera** (`ClientWorldRenderer.CamMode`, toggle **V**) and a **cockpit instrument HUD** (`CockpitHud`, auto-attached) — throttle, a fuel gauge + Δv (propulsion telemetry replicated in the snapshot: fuel/mass/Isp/capacity), live orbital elements (Ap/Pe/period recovered client-side via `StateVectorToOrbit`), an artificial horizon (authoritative attitude, ADR-0019), and a next-node marker with range + T-. Presentation only (no authority/spec change); compile-validated (EditMode 391/391), visual validation in-editor pending.
 
 P-1 and P-4 are **resolved**: ADR-0012 + ADR-0013.
 
@@ -151,16 +153,16 @@ Open decisions remaining (gating specific slices) are tracked at the bottom of t
 **Blocked on:** P-2 (comms transport), in-game comms modality, COMMS-6 mechanism. Resolve before the affected slices.
 
 ### Slice 4.1 — Link & blackout gating
-- [ ] T39 — CommNet link evaluation (relays + occlusion by bodies) → link drops when vessel passes behind a body (COMMS-1)
-- [ ] T40 — Blackout disables networked capabilities, preserves hand-flight → no nodes/map-assist in blackout; manual stick still works (COMMS-2, COMMS-3)
-- [ ] T41 — Crewless + no-link vessel uncommandable → unmanned probe in blackout ignores commands (COMMS-4)
+- [x] T39 (M4-T01/T02) — CommNet link evaluation (relays + occlusion by bodies) → link drops when vessel passes behind a body (COMMS-1)
+- [x] T40 (M4-T03/T04) — Blackout disables networked capabilities, preserves hand-flight → no nodes/map-assist in blackout; manual stick still works (COMMS-2, COMMS-3)
+- [x] T41 (M4-T05) — Crewless + no-link vessel uncommandable → unmanned probe in blackout ignores commands (COMMS-4)
 
-### Slice 4.2 — In-game comms (resolve modality + P-2 first)
-- [ ] T42 — In-game comms channel carried over CommNet → players exchange comms only with link; cut in blackout (COMMS-2)
+### Slice 4.2 — In-game comms (resolved: voice / dedicated channel — ADR-0021)
+- [x] T42 (M4-T07/T08) — In-game **voice** carried over CommNet → sender-gated relay (server) + link-gated playback; cut in blackout (COMMS-2). *Routing unit-tested; client audio (VoiceComms, push-to-talk **T**) is experimental raw-PCM, in-editor bring-up pending.*
 
-### Slice 4.3 — Ground control (resolve COMMS-6 first)
-- [ ] T43 — Ground-control mode: map/telemetry/planning, no physics authority → mode reads world state, cannot command physics (COMMS-5)
-- [ ] T44 — Assignment + bonuses → assigned player grants defined program bonuses (COMMS-6, design pending)
+### Slice 4.3 — Ground control (resolved: opt-in/multi/optional + 4 bonuses — ADR-0022)
+- [x] T43 (M4-T09/T10) — Ground-control read-model (map/telemetry/planning/relay topology), read-only, no physics authority (COMMS-5)
+- [x] T44 (M4-T12) — Opt-in multi assignment + presence-based program bonuses (antenna margin live; telemetry/scan/science pending their subsystems) (COMMS-6)
 
 ---
 
@@ -181,13 +183,34 @@ Open decisions remaining (gating specific slices) are tracked at the bottom of t
 
 ---
 
+## M6 — Navigation & maneuver planning
+
+**Goal:** the Navigator plans a burn on a map — an authoritative *maneuver node* the server owns, whose *planned trajectory* (patched conics across SOI) every client renders identically, with warp auto-limiting to the node.
+**Exit:** NAV-1/2/3/4/5 live and verified.
+**Demo:** open the map (key **M**); the vessel's orbit and bodies draw; the Navigator drags out a prograde burn; the dashed post-burn trajectory (with any SOI encounter) appears the same on a second client; a warp stops exactly at the node time.
+**Interleavable** (independent of M4 comms). Detailed tickets in [tasks/M6.md](tasks/M6.md). Reuses existing tested math (`KSPClone.Navigation`) and the dormant `MapViewRenderer`.
+
+### Slice 6.1 — Authoritative maneuver node (server)
+- [x] T48 (M6-T01) — Maneuver-node data in SimCore + `Vessel.ManeuverNode` + Navigator-gated define/replace/clear → server stores the node, rejects a non-Navigator sender; `Navigation` reuses the moved type (NAV-1, NAV-2, CREW-1)
+- [x] T49 (M6-T02) — Closed-form planned trajectory from the node → server computes the post-burn patched-conics segments via `TrajectoryPredictor` for the active node (NAV-3, ORBIT-2)
+- [x] T50 (M6-T03) — Node time as a POI → an on-rails warp auto-limits to the maneuver-node time, never past it (NAV-5, TIME-4)
+
+### Slice 6.2 — Replication (wire)
+- [x] T51 (M6-T04) — Wire codec: client→server node-edit request + node in the vessel snapshot → lossless round-trip; server is sole author (NAV-4, NET-1)
+
+### Slice 6.3 — Client map & node UI
+- [x] T52 (M6-T05) — Wire `MapViewRenderer` + map toggle (**M**): draw bodies' orbits, the vessel's current orbit, and the replicated node's planned trajectory (NAV-4) *(compile-validated; visual tuning in-editor pending)*
+- [x] T53 (M6-T06) — Navigator node editor: draft a node (prograde/normal/radial + time) as a local preview, commit to the server; drafts stay client-local until committed (NAV-1, Art.7) *(compile-validated; interaction in-editor pending)*
+
+---
+
 ## Cross-cutting open items (gate specific slices)
 
 | Item | Blocks | Owner decision |
 |---|---|---|
 | ~~P-1 wire/delta format~~ | Slice 1.2 | **resolved — ADR-0013** |
 | ~~P-4 floating-origin rebasing~~ | Slice 1.1 | **resolved — ADR-0012** |
-| P-2 comms transport | Slice 4.2 | plan |
-| In-game comms modality | Slice 4.2 | spec |
-| COMMS-6 assignment + bonuses | Slice 4.3 | spec |
+| ~~P-2 comms transport~~ | Slice 4.2 | **resolved — ADR-0021** (voice, dedicated channel) |
+| ~~In-game comms modality~~ | Slice 4.2 | **resolved — ADR-0021** (voice) |
+| ~~COMMS-6 assignment + bonuses~~ | Slice 4.3 | **resolved — ADR-0022** (opt-in claim, multi, 4 bonuses) |
 | Identity / join / auth | public multi-client ship | plan (dev stub OK until M4) |

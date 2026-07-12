@@ -38,6 +38,21 @@ namespace KSPClone.SimCore
         /// <summary>Mass + engine specs by vessel id. Owned here (ADR-0016 craft-seed decision); populated by the host from the world seed; consumed by the injected <see cref="IBubbleStepper"/>.</summary>
         public VesselMassRegistry Masses { get; }
         public VesselEngineRegistry Engines { get; }
+        /// <summary>Always-on CommNet ground stations; seeded by the host (home body). (COMMS-1)</summary>
+        public Comms.GroundStationRegistry CommNet { get; }
+        /// <summary>Authoritative per-vessel link status with hysteresis (COMMS-1); consulted by the blackout gate.</summary>
+        public Comms.LinkStatusService Links { get; }
+        /// <summary>Single chokepoint cutting networked capabilities in blackout (COMMS-2); never gates crew hand-flight (COMMS-3).</summary>
+        public Comms.BlackoutGate Blackout { get; }
+        /// <summary>A crewless + link-less vessel is dead-stick (COMMS-4).</summary>
+        public Comms.CommandabilityGate Commandability { get; }
+        /// <summary>Server-authoritative in-game voice routing over the CommNet (COMMS-2).</summary>
+        public Comms.CommsRouter Voice { get; }
+        /// <summary>Ground-control assignment + program bonuses (COMMS-6).</summary>
+        public Comms.GroundControlAssignment GroundControl { get; }
+
+        // Default vessel antenna until part-sourced specs exist (M4-T01 note).
+        private static readonly Comms.AntennaSpec DefaultVesselAntenna = new(1e8, 1.0, relayCapable: false);
         /// <summary>Per-vessel staging plans, built by the launch boundary (PHYS-8, BUILD-4).</summary>
         public VesselStagingRegistry StagingPlans { get; }
         /// <summary>Splits a rigid vessel at its next stage boundary (PHYS-8).</summary>
@@ -110,10 +125,17 @@ namespace KSPClone.SimCore
             Suspension = new SuspensionController(World, Bubbles, SuspendedSnapshots, _warpSafe);
             Masses = new VesselMassRegistry();
             Engines = new VesselEngineRegistry();
+            CommNet = new Comms.GroundStationRegistry();
+            Links = new Comms.LinkStatusService();
+            Blackout = new Comms.BlackoutGate(Links);
             StagingPlans = new VesselStagingRegistry();
             Staging = new StagingController(World, Bubbles, Masses, Engines, StagingPlans);
 
             Controls = new ControlRegistry();
+            Commandability = new Comms.CommandabilityGate(Controls, Links); // after Controls exists
+            Voice = new Comms.CommsRouter(Blackout);
+            GroundControl = new Comms.GroundControlAssignment();
+
             Inputs = new InputChannel(World);
             Stations = new StationDriver();
             // A vessel is "attended" iff any of its stations is occupied; the
@@ -168,13 +190,60 @@ namespace KSPClone.SimCore
             _soiTransition.ApplyDue(now);                  // 1. on-rails SOI re-parent (M0)
             Promotion.RunPass(now);                        // 2. on-rails → active-physics
             BubbleManager.RunClusteringPass(World.Vessels.Values); // 3. assign / merge / split bubbles
-            Stations.Tick(World.Vessels.Values, Controls, dtSeconds); // 3b. automation fills unoccupied stations (CREW-4)
+            Stations.Tick(World.Vessels.Values, Controls, dtSeconds,
+                id => Commandability.IsCommandable(id)); // 3b. automation (CREW-4); dead-stick if uncommandable (COMMS-4)
             _stepper.Step(dtSeconds);                      // 4. active-physics integration (injected)
             DrainStageQueue();                             // 4b. fire queued stage separations (PHYS-8)
             Demotion.RunPass();                            // 5. unattended + warp-safe → on-rails
             Suspension.RunSuspensionPass(vid => _occupancy(vid)); // 6. unattended + not-safe → suspended
             _autoLimit.Tick();                             // 7. warp auto-limit (M0)
+            StampPropulsion();                             // 7b. cockpit fuel/Δv telemetry
+            EvaluateLinks(now);                            // 7c. CommNet link status (COMMS-1)
             Snapshots.Tick(dtSeconds);                     // 8. emit (sees post-physics, post-transition)
+        }
+
+        // Stamp per-vessel propulsion telemetry (fuel/mass/Isp) from the engine
+        // and mass registries so the cockpit HUD can show fuel + Δv (replicated
+        // in the snapshot). Isp is thrust-weighted across engines.
+        private void StampPropulsion()
+        {
+            foreach (var v in World.Vessels.Values)
+            {
+                var engines = Engines.EnginesFor(v.Id);
+                if (engines is null || engines.Count == 0) { v.Propulsion = null; continue; }
+
+                double prop = 0.0, cap = 0.0, ispThrust = 0.0, thrust = 0.0;
+                foreach (var e in engines)
+                {
+                    prop += e.PropellantMassKg;
+                    cap += e.InitialPropellantKg;
+                    ispThrust += e.IspSeconds * e.ThrustNewtons;
+                    thrust += e.ThrustNewtons;
+                }
+                double isp = thrust > 0.0 ? ispThrust / thrust : engines[0].IspSeconds;
+                double mass = Masses.Get(v.Id)?.MassKg ?? 0.0;
+                v.Propulsion = new VesselPropulsion(prop, mass, isp, cap);
+            }
+        }
+
+        // Evaluate each vessel's CommNet link (range + occlusion) and commit it
+        // through the hysteresis service (COMMS-1). Runs every tick; the dwell is
+        // in game-time so cadence doesn't affect the committed result.
+        private void EvaluateLinks(double now)
+        {
+            // Ground-control staffing boosts effective antenna power/margin (COMMS-6 bonus c).
+            double powerScale = 1.0 + Comms.GroundControlBonus.For(GroundControl).AntennaMarginBonus;
+            var antenna = new Comms.AntennaSpec(
+                DefaultVesselAntenna.MaxRangeMeters, DefaultVesselAntenna.PowerRating * powerScale, relayCapable: false);
+            var graph = Comms.CommNetGraph.Assemble(CommNet, World.Vessels.Values, World.Bodies, now, _ => antenna);
+            foreach (var v in World.Vessels.Values)
+            {
+                var nodeId = "v:" + v.Id.Value;
+                bool linked = graph.Nodes.ContainsKey(nodeId)
+                    && Comms.LinkEvaluator.Evaluate(graph, nodeId, World.Bodies, now).Linked;
+                Links.Observe(v.Id, linked, now);
+                v.Link = Links.StateOf(v.Id);
+            }
         }
 
         // --- Connection / warp surface for the transport layer ---
@@ -297,6 +366,49 @@ namespace KSPClone.SimCore
                 default:
                     break;
             }
+            return true;
+        }
+
+        /// <summary>
+        /// Set, replace, or clear a vessel's *maneuver node* (NAV-1). Gated on
+        /// Navigator ownership of <see cref="ControllableSystem.ManeuverNode"/>
+        /// exactly like <see cref="SubmitStationInput"/> (CREW-1, Art. 6): only
+        /// the seated Navigator may author it; anyone else is refused and counted
+        /// on <see cref="RejectedStationInputs"/>. The node needs four doubles
+        /// (time + prograde/normal/radial Δv), so it takes its own path rather
+        /// than the scalar station-input channel. <paramref name="node"/> null
+        /// clears the node. A node in the past is refused — it must be a future
+        /// plan (NAV-1). The server is the sole author (NET-1); a client only
+        /// requests this edit over the wire (NAV-2).
+        /// </summary>
+        public bool SubmitManeuverNode(PlayerId player, VesselId vesselId, ManeuverNode? node)
+        {
+            var owningStation = StationSystemMap.OwnerOf(ControllableSystem.ManeuverNode);
+            var occupant = Controls.Owner(vesselId, owningStation);
+            if (occupant is not { } o || !o.Equals(player))
+            {
+                RejectedStationInputs++;
+                return false;
+            }
+            if (!World.Vessels.TryGetValue(vesselId, out var vessel))
+            {
+                RejectedStationInputs++;
+                return false;
+            }
+            if (node is { } n && n.GameTime < World.Clock.GameTimeSeconds)
+            {
+                RejectedStationInputs++;
+                return false;
+            }
+            // Maneuver-node computation is a networked capability — cut in
+            // blackout (COMMS-2). The seated pilot's hand-flight is a separate,
+            // never-gated path (COMMS-3).
+            if (!Blackout.IsAvailable(vesselId, Comms.NetworkedCapability.NodeCompute))
+            {
+                RejectedStationInputs++;
+                return false;
+            }
+            vessel.ManeuverNode = node;
             return true;
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using KSPClone.SimCore;
+using KSPClone.SimCore.Comms;
 
 namespace KSPClone.Net
 {
@@ -48,6 +49,9 @@ namespace KSPClone.Net
 
         private readonly IClientTransport _transport;
         private readonly Dictionary<VesselId, VesselInterpolator> _interpolators = new();
+        private readonly Dictionary<VesselId, ManeuverNode> _maneuverNodes = new();
+        private readonly Dictionary<VesselId, VesselPropulsion> _propulsion = new();
+        private readonly Dictionary<VesselId, LinkState> _links = new();
 
         public ClientNetPeer(IClientTransport transport)
         {
@@ -74,6 +78,35 @@ namespace KSPClone.Net
         /// <summary>Send a pilot input on the same channel as state (NET-1/NET-2).</summary>
         public void SendPilotInput(PilotInputMessage input) =>
             _transport.Send(WireCodec.EncodePilotInput(input));
+
+        /// <summary>Request the server set/replace/clear a vessel's maneuver node
+        /// (M6-T04, NAV-4). A proposal only — the server (Navigator gate) is the
+        /// sole author (NAV-2); the authoritative node comes back in snapshots.</summary>
+        public void SetManeuverNode(VesselId vesselId, ManeuverNode? node) =>
+            _transport.Send(WireCodec.EncodeSetManeuverNode(new SetManeuverNodeMessage(vesselId, node)));
+
+        /// <summary>The vessel's replicated authoritative maneuver node, if any
+        /// (populated from snapshots). Read by the map view (NAV-4).</summary>
+        public bool TryGetManeuverNode(VesselId id, out ManeuverNode node) =>
+            _maneuverNodes.TryGetValue(id, out node);
+
+        /// <summary>The vessel's replicated propulsion telemetry (fuel/mass/Isp),
+        /// if any — for the cockpit fuel/Δv readout.</summary>
+        public bool TryGetPropulsion(VesselId id, out VesselPropulsion propulsion) =>
+            _propulsion.TryGetValue(id, out propulsion);
+
+        /// <summary>The vessel's replicated authoritative link status (COMMS-1);
+        /// blackout if unknown.</summary>
+        public LinkState LinkOf(VesselId id) =>
+            _links.TryGetValue(id, out var l) ? l : new LinkState(LinkStatus.Blackout, 0.0);
+
+        /// <summary>Fired for each incoming in-game voice frame (COMMS-2).</summary>
+        public event Action<VoiceMessage>? VoiceReceived;
+
+        /// <summary>Send an in-game voice frame; the server relays it over the
+        /// CommNet only while the sender is linked (COMMS-2).</summary>
+        public void SendVoice(VoiceMessage frame) =>
+            _transport.Send(WireCodec.EncodeVoice(frame));
 
         /// <summary>Interpolated render position of a vessel; false if none received yet.</summary>
         public bool TrySampleVessel(VesselId id, out Vector3d position)
@@ -109,8 +142,23 @@ namespace KSPClone.Net
                             _interpolators[snap.VesselId] = interp;
                         }
                         interp.OnSnapshot(snap);
+
+                        // Surface the replicated authoritative maneuver node (NAV-4).
+                        if (snap.ManeuverNode is ManeuverNode node) _maneuverNodes[snap.VesselId] = node;
+                        else _maneuverNodes.Remove(snap.VesselId);
+
+                        // Surface propulsion telemetry for the cockpit HUD.
+                        if (snap.Propulsion is VesselPropulsion prop) _propulsion[snap.VesselId] = prop;
+                        else _propulsion.Remove(snap.VesselId);
+
+                        // Surface the authoritative link status (COMMS-1).
+                        _links[snap.VesselId] = snap.Link;
                     }
                     SnapshotReceived?.Invoke(bundle);
+                    break;
+
+                case MessageType.Voice:
+                    VoiceReceived?.Invoke(WireCodec.DecodeVoice(data));
                     break;
 
                 case MessageType.DesignSnapshot:
