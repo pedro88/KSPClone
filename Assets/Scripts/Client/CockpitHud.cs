@@ -18,9 +18,22 @@ namespace KSPClone.Client
     public sealed class CockpitHud : MonoBehaviour
     {
         private ClientBootstrap _c = null!;
+        private ClientDebugOverlay _debug = null!;
         private Texture2D _sky = null!, _ground = null!, _white = null!, _dark = null!, _green = null!, _amber = null!, _cyan = null!, _red = null!;
 
-        private void Awake() => _c = GetComponent<ClientBootstrap>();
+        // Burn-guidance state (NAV-7): the vessel mass captured at ignition, so
+        // the Δv delivered so far = Isp·g₀·ln(m₀/m_now) can be shown decreasing.
+        // Keyed on the node time so a new/changed node re-captures.
+        private double _burnNodeTime = double.NaN;
+        private double _burnIgnitionMassKg;
+
+        private const double G0 = 9.80665;
+
+        private void Awake()
+        {
+            _c = GetComponent<ClientBootstrap>();
+            _debug = GetComponent<ClientDebugOverlay>();
+        }
 
         private static Texture2D Solid(Color c)
         {
@@ -44,6 +57,7 @@ namespace KSPClone.Client
         {
             if (_c == null || _c.Peer == null) return;
             if (_c.VabOpen || _c.MapOpen) return; // those screens own the display
+            if (_debug != null && _debug.DebugVisible) return; // dev HUD owns the display (F1)
             var flight = _c.Flight;
             if (flight.ControlledVesselId is not VesselId id) return;
             if (flight.ControlledState.Position.LengthSquared < 1.0) return;
@@ -55,6 +69,7 @@ namespace KSPClone.Client
             DrawOrbit(id);
             DrawNodeMarker(id);
             DrawHorizon(id);
+            DrawBurnGuidance(id);
         }
 
         // Authoritative CommNet link indicator (COMMS-1): green LINK / red
@@ -227,6 +242,93 @@ namespace KSPClone.Client
             {
                 GUI.Label(new Rect(Screen.width / 2f - 120f, 44f, 260f, 20f), $"{txt}  (derrière)");
             }
+        }
+
+        // Burn guidance (NAV-6/7): where to point the nose to execute the node,
+        // how long the burn lasts, when to ignite (centred on the node time), and
+        // the Δv still to deliver. Presentation over replicated state — the crew
+        // steers and throttles by hand (Art. 5); this is not an autopilot.
+        private void DrawBurnGuidance(VesselId id)
+        {
+            if (!_c.Peer.TryGetManeuverNode(id, out var node)) { _burnNodeTime = double.NaN; return; }
+            if (!TryLiveOrbit(id, out var orbit, out _)) return;
+
+            // Burn direction: rebuild the node's prograde/normal/radial frame at
+            // node time (identical to ManeuverNode.Apply) and compose the Δv.
+            Vector3d pos, vel;
+            try { (pos, vel) = KeplerPropagator.StateAt(orbit, node.GameTime, _c.SeedBodies); }
+            catch (System.NotSupportedException) { return; }
+            var prograde = vel.Normalized();
+            var normal = Vector3d.Cross(pos, vel).Normalized();
+            var radial = Vector3d.Cross(normal, prograde);
+            var burn = prograde * node.ProgradeMps + normal * node.NormalMps + radial * node.RadialOutMps;
+            if (burn.LengthSquared < 1e-6) return; // zero-Δv node: nothing to aim at
+            var burnDir = burn.Normalized();
+
+            // Screen reticle: a point far along the burn direction, projected
+            // through the flight camera. Align the nose onto it to be on-target.
+            var burnU = new Vector3((float)burnDir.X, (float)burnDir.Y, (float)burnDir.Z);
+            var noseU = ToUnity(_c.Flight.ControlledState.Orientation) * Vector3.up;
+            float align = Vector3.Angle(noseU, burnU);
+
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                var aimWorld = _c.Flight.ControlledState.Position + burnDir * 1_000_000.0;
+                var local = _c.Flight.ToRenderLocal(aimWorld);
+                var sp = cam.WorldToScreenPoint(new Vector3((float)local.X, (float)local.Y, (float)local.Z));
+                if (sp.z > 0f)
+                {
+                    float x = sp.x, y = Screen.height - sp.y;
+                    // Amber ring reticle (distinct from the cyan NODE marker).
+                    GUI.DrawTexture(new Rect(x - 10f, y - 2f, 20f, 4f), _amber);
+                    GUI.DrawTexture(new Rect(x - 2f, y - 10f, 4f, 20f), _amber);
+                    GUI.Label(new Rect(x + 12f, y - 9f, 120f, 20f), "BURN");
+                }
+                else
+                    GUI.Label(new Rect(Screen.width / 2f - 120f, 64f, 260f, 20f), "BURN dir (derrière)");
+            }
+
+            // Timing + Δv remaining from replicated propulsion telemetry.
+            var r = new Rect(Screen.width - 260, Screen.height - 576, 250, 118);
+            GUILayout.BeginArea(r, GUI.skin.box);
+            GUILayout.Label("== BURN ==");
+            GUILayout.Label($"align    : {align:F0}°");
+
+            double now = _c.Flight.ServerGameTime;
+            double dv = node.TotalDvMps;
+            if (_c.Peer.TryGetPropulsion(id, out var p) && p.ThrustNewtons > 0.0 && p.IspSeconds > 0.0 && p.MassKg > 0.0)
+            {
+                double ve = p.IspSeconds * G0;
+                double tBurn = (p.MassKg * ve / p.ThrustNewtons) * (1.0 - System.Math.Exp(-dv / ve));
+                double ignition = node.GameTime - tBurn / 2.0;
+                double burnEnd = node.GameTime + tBurn / 2.0;
+                bool burning = now >= ignition && now <= burnEnd;
+
+                // Capture the mass at ignition (once per node) so Δv delivered =
+                // ve·ln(m₀/m_now) reads as a decreasing remainder while burning.
+                if (_burnNodeTime != node.GameTime) { _burnNodeTime = node.GameTime; _burnIgnitionMassKg = 0.0; }
+                double dvRemaining = dv;
+                if (now >= ignition)
+                {
+                    if (_burnIgnitionMassKg <= 0.0) _burnIgnitionMassKg = p.MassKg;
+                    double delivered = ve * System.Math.Log(_burnIgnitionMassKg / System.Math.Max(1.0, p.MassKg));
+                    dvRemaining = System.Math.Max(0.0, dv - delivered);
+                }
+
+                GUILayout.Label($"duration : {FmtTime(tBurn)}");
+                if (now > burnEnd) GUILayout.Label("phase    : complete");
+                else if (burning) GUILayout.Label($"BURN NOW : T+{FmtTime(now - ignition)}");
+                else GUILayout.Label($"ignite in: {FmtTime(ignition - now)}");
+                GUILayout.Label($"Δv rem   : {dvRemaining:F0} m/s");
+            }
+            else
+            {
+                GUILayout.Label("duration : — (no thrust)");
+                GUILayout.Label($"ignite in: {FmtTime(node.GameTime - now)}");
+                GUILayout.Label($"Δv plan  : {dv:F0} m/s");
+            }
+            GUILayout.EndArea();
         }
 
         // The controlled vessel's live orbit around its SOI parent + that

@@ -20,10 +20,24 @@ namespace KSPClone.Server
 
         private ServerBootstrap _server;
 
+        // Hidden by default so the screen stays clean; F1 toggles the harness on.
+        private bool _visible;
+
         private void Awake() => _server = GetComponent<ServerBootstrap>();
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F1)) _visible = !_visible;
+        }
 
         private void OnGUI()
         {
+            if (!_visible)
+            {
+                GUI.Label(new Rect(10, 4, 150, 20), "F1 · debug (server)");
+                return;
+            }
+
             var sim = _server != null ? _server.Sim : null;
             if (sim == null) { GUILayout.Label("Server not ready."); return; }
 

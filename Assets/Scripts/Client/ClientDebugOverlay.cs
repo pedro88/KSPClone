@@ -18,7 +18,20 @@ namespace KSPClone.Client
 
         private ClientBootstrap _client;
 
+        /// <summary>
+        /// Debug HUD visibility (the observer window, NAV readout, SEND COMMAND
+        /// and controls cheat-sheet), toggled with F1. Hidden by default so flight
+        /// shows only the cockpit HUD — no overlapping dev windows. The VAB is
+        /// independent of this and stays available via B.
+        /// </summary>
+        public bool DebugVisible { get; private set; }
+
         private void Awake() => _client = GetComponent<ClientBootstrap>();
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F1)) DebugVisible = !DebugVisible;
+        }
 
         // Launch-frame reference, captured once at first real position. The pad
         // is world-static while Earth orbits the Sun at ~29.8 km/s, so measuring
@@ -49,6 +62,14 @@ namespace KSPClone.Client
                 return;
             }
             if (_hidOthers) { SetSiblingOverlays(true); _hidOthers = false; }
+
+            // Clean flight view by default: only the cockpit HUD shows. F1 reveals
+            // the dev HUD below; a tiny hint keeps the key discoverable.
+            if (!DebugVisible)
+            {
+                GUI.Label(new Rect(Screen.width - 96, 4, 92, 20), "F1 · debug");
+                return;
+            }
 
             // Nav readout for the controlled vessel (predicted state). "Up" is
             // radial from the parent body's centre, not from the world origin —
